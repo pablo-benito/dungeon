@@ -1,131 +1,133 @@
 # Cripta de las Sombras
 
-ARPG de mazmorras isométrico hecho con **HTML5 + CSS + JavaScript moderno (ES modules) + Canvas 2D**, sin frameworks, sin dependencias y sin ningún recurso externo: todos los gráficos, animaciones, efectos y sonidos se generan por código en el propio navegador.
+An isometric dungeon ARPG built with **HTML5 + CSS + modern JavaScript (ES modules) + Canvas 2D**, with no frameworks, no dependencies and no external assets: every graphic, animation, effect and sound is generated in code in the browser itself.
 
-Desciende por tres plantas procedurales de la cripta de Valdros, enfréntate a goblins, orcos y esqueletos, recoge botín, elige bendiciones al subir de nivel y derrota a **Morgrath, el Rey Orco Nigromante**.
+Descend through three procedurally generated floors of the crypt of Valdros, fight goblins, orcs and skeletons, collect loot, choose blessings as you level up and defeat **Morgrath, the Orc Necromancer King**.
 
-## Cómo ejecutarlo
+> The in-game interface and texts are in Spanish; the English glosses below are only for this document.
 
-Solo necesitas un servidor estático (los módulos ES no funcionan abriendo el archivo con `file://`):
+## Running it
+
+You only need a static server (ES modules do not work when opening the file via `file://`):
 
 ```bash
 cd test_game
 python3 -m http.server 8000
 ```
 
-Abre `http://localhost:8000` en un navegador moderno (Chrome, Firefox o Edge). Haz clic en **Descender a la cripta** para empezar; el audio se activa con esa primera interacción.
+Open `http://localhost:8000` in a modern browser (Chrome, Firefox or Edge). Click **Descender a la cripta** ("Descend into the crypt") to start; audio is unlocked by that first interaction.
 
-## Controles
+## Controls
 
-| Acción | Tecla / ratón |
+| Action | Key / mouse |
 | --- | --- |
-| Moverse | `W` `A` `S` `D` o flechas |
-| Apuntar | Ratón |
-| Atacar (tajo en arco) | Clic izquierdo (mantén pulsado para atacar en cuanto recargue) |
-| Esquivar (invulnerable) | `Espacio` |
-| Beber poción | `Q` |
-| Interactuar / abrir cofre / descender | `E` |
-| Pausa | `Esc` o `P` |
-| Silenciar / activar audio | `M` o el botón del altavoz |
+| Move | `W` `A` `S` `D` or arrow keys |
+| Aim | Mouse |
+| Attack (arc slash) | Left click (hold to attack again as soon as it is ready) |
+| Dash (invulnerable) | `Space` |
+| Drink potion | `Q` |
+| Interact / open chest / descend | `E` |
+| Pause | `Esc` or `P` |
+| Mute / unmute audio | `M` or the speaker button |
 
-En las pantallas de mejora también puedes elegir con las teclas `1`, `2` y `3`.
+On the upgrade screens you can also pick with the `1`, `2` and `3` keys.
 
-## Características
+## Features
 
-- **Mazmorra procedural por semilla**: 3 plantas (Las Catacumbas, Las Galerías Ahogadas y El Trono de Huesos) con salas, pasillos, pilares, antorchas, cofres y enemigos colocados de forma determinista. La misma semilla genera siempre la misma cripta; escribe otra o pulsa **Aleatoria** en el título para cambiar de mazmorra.
-- **Cámara isométrica 2:1** con ordenación en profundidad (y-sorting), luces de antorcha, niebla de guerra, minimapa y exploración por salas: los enemigos de una sala despiertan cuando entras en ella.
-- **Héroe**: movimiento en 8 direcciones relativo a la pantalla, ataque en arco con críticos, retroceso y robo de vida, esquiva con invulnerabilidad y estela, pociones y curación.
-- **Enemigos con IA por estados** (`idle`, `alert`, `chase`, `attack`, `recover`, `hurt`, `dead`), campo de flujo (BFS) para rodear muros y separación entre unidades:
-  - **Goblins veloces**: cuerpo a cuerpo, rodean y golpean en arco.
-  - **Orcos brutales**: golpe sísmico en área con aviso en el suelo.
-  - **Esqueletos arcanos**: mantienen la distancia y disparan huesos.
-  - **Morgrath** (jefe final): abanico de proyectiles, tajo sísmico, invocación de esqueletos y fase de **furia final** por debajo del 35 % de vida.
-- **Progresión**: experiencia y subidas de nivel que ofrecen 3 bendiciones pasivas entre 11 mejoras acumulables (daño, vida, crítico, velocidad, robo de vida, alcance, esquiva, pociones, imán de botín…).
-- **Botín**: monedas, pociones y objetos con rarezas (común, mágico y raro) que se equipan automáticamente si mejoran la ranura o se funden en monedas. Los cofres dan equipo garantizado.
-- **HUD completo**: vida, experiencia, nivel, estadísticas, planta y objetivo, barra del jefe, minimapa con niebla de guerra, monedas, pociones, ranuras con recargas, avisos y cartel de sala.
-- **Pantallas**: título con escena animada, pausa con estadísticas, subida de nivel, derrota y victoria con resumen de botín.
-- **Audio procedural WebAudio**: música y ambiente por escenas (menú, exploración, jefe), efectos de combate, botín, interfaz, etc. Se inicializa tras el primer gesto del usuario y todos los errores de audio quedan silenciados para no romper nunca el juego.
+- **Seed-based procedural dungeon**: 3 floors (Las Catacumbas, Las Galerías Ahogadas and El Trono de Huesos) with rooms, corridors, pillars, torches, chests and enemies placed deterministically. The same seed always generates the same crypt; type another one or press **Aleatoria** ("Random") on the title screen to change dungeon.
+- **2:1 isometric camera** with depth sorting (y-sorting), torch lights, fog of war, minimap and room-based exploration: the enemies in a room wake up when you enter it.
+- **Hero**: 8-direction screen-relative movement, arc attack with crits, knockback and lifesteal, dash with invulnerability and afterimage trail, potions and healing.
+- **Enemies with state-machine AI** (`idle`, `alert`, `chase`, `attack`, `recover`, `hurt`, `dead`), a flow field (BFS) to path around walls and separation between units:
+  - **Swift goblins**: melee, flank and strike in an arc.
+  - **Brutal orcs**: area seismic slam with a ground warning.
+  - **Arcane skeletons**: keep their distance and fire bones.
+  - **Morgrath** (final boss): projectile fan, seismic slash, skeleton summoning and an **enrage** phase below 35% health.
+- **Progression**: experience and level-ups that offer 3 passive blessings out of 11 stackable upgrades (damage, health, crit, speed, lifesteal, range, dash, potions, loot magnet…).
+- **Loot**: coins, potions and items with rarities (common, magic and rare) that are equipped automatically if they beat the slot's current item or are melted into coins. Chests grant guaranteed gear.
+- **Full HUD**: health, experience, level, stats, floor and objective, boss bar, minimap with fog of war, coins, potions, cooldown slots, notifications and room banner.
+- **Screens**: title with an animated scene, pause with stats, level-up, defeat and victory with loot summary.
+- **Procedural WebAudio**: music and ambience per scene (menu, exploration, boss), combat, loot and UI effects, etc. It starts after the user's first gesture and all audio errors are silenced so they can never break the game.
 
-## Estructura del proyecto
+## Project structure
 
 ```
-index.html          Estructura del HUD y las pantallas
-css/style.css       Estilos de la interfaz
-js/main.js          Arranque, bucle principal (requestAnimationFrame) y conexión con la UI
-js/game.js          Núcleo: construcción, escena de título, bucle principal, cámara y mundo
-js/run.js           Ciclo de partida: inicio, plantas, objetivo, pausa, victoria/derrota, niveles
-js/combat.js        Combate del héroe, daño, muerte de enemigos, pociones y proyectiles
-js/loot.js          Objetos recogibles (monedas, pociones, reliquias) y cofres
-js/rooms.js         Interacción, descenso de planta, salas, jefe y transiciones
-js/ai.js            IA de enemigos, jefe, campo de flujo y separación
-js/dungeon.js       Generación procedural, salas, colisiones y niebla de guerra
-js/entities.js      Fábricas de héroe, enemigos, proyectiles y recogibles
-js/progression.js   Mejoras, estadísticas, objetos y rarezas
-js/input.js         Teclado y ratón
-js/audio.js         Motor de audio procedural
-js/render.js        Renderizado del mundo, partículas, luces y minimapa
-js/draw-*.js        Sprites procedurales (héroe, enemigos, props, telegraphs…)
-js/ui.js            HUD, avisos, banners y pantallas modales
-js/utils.js         Constantes, proyección isométrica y utilidades
-tools/tests/        Arnés de pruebas (Python + Chrome headless por CDP)
+index.html          HUD and screen markup
+css/style.css       Interface styles
+js/main.js          Bootstrap, main loop (requestAnimationFrame) and UI wiring
+js/game.js          Core: construction, title scene, main loop, camera and world
+js/run.js           Run lifecycle: start, floors, objective, pause, victory/defeat, level-ups
+js/combat.js        Hero combat, damage, enemy death, potions and projectiles
+js/loot.js          Pickups (coins, potions, relics) and chests
+js/rooms.js         Interaction, floor descent, rooms, boss and transitions
+js/ai.js            Enemy and boss AI, flow field and separation
+js/dungeon.js       Procedural generation, rooms, collisions and fog of war
+js/entities.js      Hero, enemy, projectile and pickup factories
+js/progression.js   Upgrades, stats, items and rarities
+js/input.js         Keyboard and mouse
+js/audio.js         Procedural audio engine
+js/render.js        World rendering, particles, lights and minimap
+js/draw-*.js        Procedural sprites (hero, enemies, props, telegraphs…)
+js/ui.js            HUD, notifications, banners and modal screens
+js/utils.js         Constants, isometric projection and utilities
+tools/tests/        Test harness (Python + headless Chrome over CDP)
 ```
 
-## Pruebas
+## Tests
 
-No hay `node` ni `npm`: las pruebas se ejecutan con **Python 3** y **Chrome/Chromium** usando el protocolo DevTools (CDP). Requisitos: `python3`, el paquete `websockets` (paquete del sistema `python3-websockets` o `pip install websockets`) y `google-chrome`/`chromium` en el `PATH` (o `CHROME=/ruta/al/navegador`).
+There is no `node` or `npm`: the tests run with **Python 3** and **Chrome/Chromium** using the DevTools protocol (CDP). Requirements: `python3`, the `websockets` package (system package `python3-websockets` or `pip install websockets`) and `google-chrome`/`chromium` on the `PATH` (or `CHROME=/path/to/browser`).
 
 ```bash
-python3 tools/tests/smoke.py     # prueba de humo completa (~35 s)
-python3 tools/tests/stress.py    # generación procedural + simulación de IA (~3 s)
+python3 tools/tests/smoke.py     # full smoke test (~35 s)
+python3 tools/tests/stress.py    # procedural generation + AI simulation (~3 s)
 ```
 
-Ambos scripts arrancan **su propio servidor estático y su propio Chrome headless**, así que no hace falta tener nada levantado; salen con código 0 si todo pasa.
+Both scripts start **their own static server and their own headless Chrome**, so nothing needs to be running beforehand; they exit with code 0 if everything passes.
 
-- **`smoke.py`** (44 comprobaciones): recorre una partida con entradas reales de teclado y ratón. Verifica la carga sin errores ni recursos fallidos, el título, el inicio con clic, el movimiento WASD y flechas, la esquiva con invulnerabilidad, el combate con clic real y el botín, la poción (`Q`), el cofre (`E`), la pausa (`Esc`), el silencio (`M`), el descenso de planta con `E` (incluida una subida de nivel resuelta con la tecla `1`), la alerta del jefe, sus patrones de ataque, la furia final, la victoria, la derrota y todos los botones de las pantallas modales. Las capturas quedan en `tools/tests/shots/` (ignorada por git).
-- **`stress.py`**: genera 45 mazmorras (15 semillas × 3 plantas) y comprueba por BFS que la aparición, las escaleras/portal, el jefe y todos los cofres son alcanzables y que ningún enemigo nace en zona bloqueada. Después simula 5.040 pasos de juego (4 semillas × 3 plantas × 7 s a 60 Hz) con todos los enemigos alertados y el héroe combatiendo en automático, buscando excepciones, posiciones inválidas o estados imposibles.
+- **`smoke.py`** (44 checks): plays through a run with real keyboard and mouse input. It verifies error-free loading with no failed resources, the title screen, starting with a click, WASD and arrow-key movement, the dash with invulnerability, combat with a real click and loot, the potion (`Q`), the chest (`E`), pause (`Esc`), mute (`M`), floor descent with `E` (including a level-up resolved with the `1` key), the boss alert, its attack patterns, the final enrage, victory, defeat and every button on the modal screens. Screenshots are saved to `tools/tests/shots/` (ignored by git).
+- **`stress.py`**: generates 45 dungeons (15 seeds × 3 floors) and checks by BFS that the spawn point, stairs/portal, boss and every chest are reachable and that no enemy spawns in a blocked area. Then it simulates 5,040 game steps (4 seeds × 3 floors × 7 s at 60 Hz) with all enemies alerted and the hero fighting automatically, looking for exceptions, invalid positions or impossible states.
 
-Opciones comunes (ver `--help`):
+Common options (see `--help`):
 
 ```bash
-# contra un servidor y un Chrome que ya tengas abiertos
+# against a server and a Chrome instance you already have open
 python3 tools/tests/smoke.py --url http://127.0.0.1:8000/index.html --cdp-port 9222 --no-shots
 
-# otro directorio de capturas
-python3 tools/tests/smoke.py --shots /tmp/mis-capturas
+# a different screenshot directory
+python3 tools/tests/smoke.py --shots /tmp/my-screenshots
 ```
 
-Para abrir el Chrome de pruebas a mano (por ejemplo, para reutilizarlo entre ejecuciones):
+To launch the test Chrome by hand (for example, to reuse it across runs):
 
 ```bash
 google-chrome --headless=new --no-sandbox --disable-gpu --remote-debugging-port=9222 \
   --user-data-dir=/tmp/cripta-cdp-profile --window-size=1440,900 about:blank &
 ```
 
-`tools/tests/cdp.py` es el cliente reutilizable (`CDP`, `start_server`, `launch_chrome`, `stop_chrome`) por si quieres escribir pruebas nuevas; en `tools/tests/README.md` hay una nota breve.
+`tools/tests/cdp.py` is the reusable client (`CDP`, `start_server`, `launch_chrome`, `stop_chrome`) if you want to write new tests; see `tools/tests/README.md` for a short guide.
 
-### Depuración desde la consola del navegador
+### Debugging from the browser console
 
-La instancia del juego está expuesta como `window.__game`:
+The game instance is exposed as `window.__game`:
 
 ```js
 __game.state            // 'menu' | 'playing' | 'paused' | 'levelup' | 'dead' | 'victory' | 'transition'
 __game.seed, __game.floorIdx, __game.time
-__game.hero             // posición, vida, XP, botín equipado, mejoras…
+__game.hero             // position, health, XP, equipped loot, upgrades…
 __game.enemies, __game.boss, __game.dungeon, __game.audio
-__game.loadFloor(2)     // carga directamente la planta del jefe (0, 1 o 2)
-__game.hitEnemy(enemigo, 1, 0)   // aplica un golpe real (XP, botín, muerte…)
-__game.damageHero(50, x, y)      // daña al héroe (respeta invulnerabilidad)
+__game.loadFloor(2)     // jump straight to the boss floor (0, 1 or 2)
+__game.hitEnemy(enemy, 1, 0)   // apply a real hit (XP, loot, death…)
+__game.damageHero(50, x, y)    // damage the hero (respects invulnerability)
 ```
 
-Las pruebas usan `__game` para colocar al héroe o a un enemigo y que la ejecución sea determinista, pero los clics, el teclado y el ratón son eventos reales enviados por CDP.
+The tests use `__game` to place the hero or an enemy and keep runs deterministic, but clicks, keys and mouse movement are real events sent over CDP.
 
-## Notas técnicas
+## Technical notes
 
-- Renderizado en un único `<canvas>` 2D con caché prerrenderizada de la planta, delta time limitado para evitar saltos tras un parón y sombreado por luces aditivas.
-- Sin imágenes, fuentes, sonidos ni peticiones de red: todo es local.
-- El progreso de una partida vive en memoria; solo se guardan en `localStorage` (si el navegador lo permite) el estado de silencio y el número de victorias.
-- En pausa o en pantallas modales el mundo deja de redibujarse para ahorrar trabajo de composición. Si añades un estado modal nuevo, inclúyelo en `STILL_STATES` de `js/main.js`.
-- Evita `ctx.filter` y sombras difuminadas sobre el canvas animado: en rasterizado por software (sin GPU) hunden los FPS. Para destellos usa superposiciones con `globalCompositeOperation = 'lighter'`.
-- Los modales no usan `backdrop-filter: blur()`: al abrirse, `ui.js` reduce el último fotograma del canvas a una miniatura desenfocada (64 px de ancho) que CSS estira como fondo (`--modal-bg`). Con `backdrop-filter`, los rayos giratorios del modal de subida de nivel obligaban a redifuminar el canvas entero en cada fotograma (~37 ms/fotograma en software; ahora ~17 ms).
-- `Game` se reparte en `game.js` (núcleo), `run.js`, `combat.js`, `loot.js` y `rooms.js`: los cuatro últimos exportan un objeto de métodos que `game.js` instala en `Game.prototype`. Para añadir un método nuevo, va en el módulo que le corresponda y se llama igual (`this.metodo()`), sin imports entre módulos.
-- La victoria tiene prioridad sobre las subidas de nivel pendientes: al morir el jefe se abre una cuenta atrás de 2,6 s (`victoryT`) y luego se muestra la pantalla de victoria.
+- Rendered on a single 2D `<canvas>` with a pre-rendered floor cache, a clamped delta time to avoid physics jumps after a stall, and additive light shading.
+- No images, fonts, sounds or network requests: everything is local.
+- Run progress lives in memory; only the mute setting and the win counter are stored in `localStorage` (when the browser allows it).
+- While paused or on modal screens the world stops redrawing to save compositing work. If you add a new modal state, include it in `STILL_STATES` in `js/main.js`.
+- Avoid `ctx.filter` and blurred shadows over the animated canvas: under software rasterization (no GPU) they tank the FPS. For flashes, use overlays with `globalCompositeOperation = 'lighter'`.
+- Modals do not use `backdrop-filter: blur()`: when one opens, `ui.js` shrinks the last canvas frame into a blurred 64 px-wide thumbnail that CSS stretches as the backdrop (`--modal-bg`). With `backdrop-filter`, the spinning rays of the level-up modal forced the whole canvas to be re-blurred every frame (~37 ms/frame in software; now ~17 ms).
+- `Game` is split across `game.js` (core), `run.js`, `combat.js`, `loot.js` and `rooms.js`: the last four export an object of methods that `game.js` installs on `Game.prototype`. To add a new method, put it in the module it belongs to and call it the same way (`this.myMethod()`), with no imports between modules.
+- Victory takes priority over pending level-ups: when the boss dies a 2.6 s countdown starts (`victoryT`) and the victory screen is shown afterwards.
