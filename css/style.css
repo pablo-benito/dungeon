@@ -237,6 +237,7 @@ kbd {
 .dot.goblin { background: #79b84a; color: #79b84a; }
 .dot.orc { background: #b3743a; color: #b3743a; }
 .dot.skel { background: #b9a7ee; color: #b9a7ee; }
+.dot.chaos { background: #ff7a3c; color: #ff7a3c; }
 .seed-row { display: flex; align-items: center; gap: 8px; }
 .seed-row label { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .seed-row input {

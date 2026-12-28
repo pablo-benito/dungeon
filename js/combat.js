@@ -48,6 +48,7 @@ export const combatMethods = {
     let dmg = st.damage * (0.92 + this.rng() * 0.16);
     if (crit) dmg *= st.critMult;
     dmg = Math.max(1, Math.round(dmg));
+    if (e.armor) dmg = Math.max(1, Math.round(dmg * (1 - e.armor)));
     e.hp -= dmg;
     e.flash = 1;
     hero.damageDealtTotal += dmg;
@@ -57,7 +58,7 @@ export const combatMethods = {
     this.addNumber(
       e.x + (Math.random() - 0.5) * 0.3, e.y + (Math.random() - 0.5) * 0.3,
       crit ? `${dmg}!` : `${dmg}`, crit ? '#ffe27a' : '#fff1dd',
-      crit ? 24 : 17, e.type === 'boss' ? 74 : 40,
+      crit ? 24 : 17, e.type === 'boss' ? 74 : e.type === 'chaos' ? 62 : 40,
     );
 
     const px = e.x - nx * e.radius * 0.6, py = e.y - ny * e.radius * 0.6;
@@ -94,8 +95,8 @@ export const combatMethods = {
     this.audio.play('kill');
 
     // Dust and bones.
-    const cols = e.type === 'skeleton' ? ['#efe9d8', '#b9a7ee', '#8d86a0'] : e.type === 'orc' ? ['#8a9759', '#d9b25e', '#5e667a', '#c8a15d'] : ['#74ab50', '#c8a15d', '#e9dcc0', '#4e8138'];
-    const n = e.type === 'orc' ? 16 : 10;
+    const cols = e.type === 'skeleton' ? ['#efe9d8', '#b9a7ee', '#8d86a0'] : e.type === 'chaos' ? ['#aeb7ca', '#d9b25e', '#a43b2c', '#4b5266'] : e.type === 'orc' ? ['#8a9759', '#d9b25e', '#5e667a', '#c8a15d'] : ['#74ab50', '#c8a15d', '#e9dcc0', '#4e8138'];
+    const n = e.type === 'chaos' ? 20 : e.type === 'orc' ? 16 : 10;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU, sp = 0.5 + Math.random() * 1.9;
       this.spawnParticle({
@@ -108,16 +109,16 @@ export const combatMethods = {
     if (e.isBoss) { this.onBossDefeated(e); return; }
 
     // Loot: coins, maybe a potion and an item.
-    const mult = e.type === 'orc' ? 1.6 : e.type === 'skeleton' ? 1.15 : 1;
+    const mult = e.type === 'chaos' ? 2.1 : e.type === 'orc' ? 1.6 : e.type === 'skeleton' ? 1.15 : 1;
     const coins = Math.max(1, Math.round((3 + this.floorIdx * 2.4 + rng() * 4) * mult));
     this.spawnCoins(e.x, e.y, coins);
-    const potChance = (e.type === 'orc' ? 0.24 : 0.13) + (hero.potions === 0 ? 0.08 : 0);
+    const potChance = (e.type === 'chaos' ? 0.3 : e.type === 'orc' ? 0.24 : 0.13) + (hero.potions === 0 ? 0.08 : 0);
     if (rng() < potChance) {
       const pot = createPickup('potion', e.x, e.y, { life: 50 });
       pot.vz = 5.5; pot.vx *= 0.5; pot.vy *= 0.5;
       this.pickups.push(pot);
     }
-    const itemChance = e.type === 'orc' ? 0.36 : e.type === 'skeleton' ? 0.24 : 0.15;
+    const itemChance = e.type === 'chaos' ? 0.5 : e.type === 'orc' ? 0.36 : e.type === 'skeleton' ? 0.24 : 0.15;
     if (rng() < itemChance) {
       const item = generateItem(rng, this.floorIdx, {});
       const pk = createPickup('item', e.x, e.y, { item, life: 150 });

@@ -2,7 +2,7 @@
 
 An isometric dungeon ARPG built with **HTML5 + CSS + modern JavaScript (ES modules) + Canvas 2D**, with no frameworks, no dependencies and no external assets: every graphic, animation, effect and sound is generated in code in the browser itself.
 
-Descend through three procedurally generated floors of the crypt of Valdros, fight goblins, orcs and skeletons, collect loot, choose blessings as you level up and defeat **Morgrath, the Orc Necromancer King**.
+Descend through three procedurally generated floors of the crypt of Valdros, fight goblins, orcs, skeletons and armored Chaos Warriors, collect loot, choose blessings as you level up and defeat **Morgrath, the Orc Necromancer King**.
 
 ## Running it
 
@@ -39,6 +39,7 @@ On the upgrade screens you can also pick with the `1`, `2` and `3` keys.
   - **Swift goblins**: melee, flank and strike in an arc.
   - **Brutal orcs**: area seismic slam with a ground warning.
   - **Arcane skeletons**: keep their distance and fire bones.
+  - **Chaos Warriors**: slow, heavily armored elite melee fighters that appear on the deeper floors and telegraph a wide, heavy axe cleave.
   - **Morgrath** (final boss): projectile fan, seismic slash, skeleton summoning and an **enrage** phase below 35% health.
 - **Progression**: experience and level-ups that offer 3 passive blessings out of 11 stackable upgrades (damage, health, crit, speed, lifesteal, range, dash, potions, loot magnet…).
 - **Loot**: coins, potions and items with rarities (common, magic and rare) that are equipped automatically if they beat the slot's current item or are melted into coins. Chests grant guaranteed gear.

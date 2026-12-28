@@ -199,6 +199,23 @@ function executeEnemyAttack(game, e) {
     game.projectiles.push(p);
     game.audio.play('bone');
     game.spawnParticle({ x: p.x, y: p.y, z: 26, life: 0.3, size: 5, color: '#c7b4ff', glow: true, rgb: '170,130,255' });
+  } else if (e.type === 'chaos') {
+    // Heavy wide axe cleave: slower than a goblin, but a much broader arc.
+    const hit = heroInCone(game, e, 1.8, 0.95, e.damage);
+    const ang = Math.atan2(e.aimDirY, e.aimDirX);
+    game.shake(9);
+    game.audio.play('slam');
+    if (!hit) game.audio.play('swing');
+    for (let i = 0; i < 12; i++) {
+      const a = ang + (Math.random() - 0.5) * 1.9;
+      const r = 0.9 + Math.random() * 0.85;
+      game.spawnParticle({
+        shape: 'spark', x: e.x + Math.cos(a) * r, y: e.y + Math.sin(a) * r,
+        z: 8 + Math.random() * 20, vx: Math.cos(a) * 2.1, vy: Math.sin(a) * 2.1, vz: 1.1,
+        life: 0.28 + Math.random() * 0.2, size: 2.2, color: i % 3 === 0 ? '#ffb05a' : '#c9d2e4',
+      });
+    }
+    game.spawnParticle({ x: e.x + e.aimDirX * 1.1, y: e.y + e.aimDirY * 1.1, z: 12, life: 0.28, size: 12, color: '#ff9a4e', glow: true, rgb: '255,120,50' });
   }
   void d;
 }
@@ -240,7 +257,7 @@ function chaseMove(game, e, dt, speedMul = 1) {
   game.moveEntity(e, mx * sp * dt, my * sp * dt, e.radius);
   e.facing = (mx - my) >= 0 ? 1 : -1;
   e.moving = Math.hypot(mx, my) > 0.15;
-  if (e.moving) e.walkPhase += dt * (e.type === 'boss' ? 6.5 : e.type === 'orc' ? 8.2 : e.type === 'skeleton' ? 10 : 13.5);
+  if (e.moving) e.walkPhase += dt * (e.type === 'boss' ? 6.5 : e.type === 'chaos' ? 7.2 : e.type === 'orc' ? 8.2 : e.type === 'skeleton' ? 10 : 13.5);
 }
 
 function retreatMove(game, e, dt, speedMul = 1) {
@@ -283,6 +300,12 @@ function startSkeletonAttack(game, e, hero, dd) {
   e.aimDirX = (hero.x - e.x) / (dd || 1); e.aimDirY = (hero.y - e.y) / (dd || 1);
   e.facing = (e.aimDirX - e.aimDirY) >= 0 ? 1 : -1;
   beginAttack(game, e, ENEMY_DEFS.skeleton, null, e.windup);
+}
+
+function startChaosAttack(game, e, hero, dd) {
+  e.aimDirX = (hero.x - e.x) / (dd || 1); e.aimDirY = (hero.y - e.y) / (dd || 1);
+  e.facing = (e.aimDirX - e.aimDirY) >= 0 ? 1 : -1;
+  beginAttack(game, e, ENEMY_DEFS.chaos, null, e.windup);
 }
 
 function updateChase(game, e, dt, hero, dd, nx, ny) {
@@ -330,6 +353,16 @@ function updateChase(game, e, dt, hero, dd, nx, ny) {
       return;
     }
     chaseMove(game, e, dt, 1);
+  } else if (e.type === 'chaos') {
+    if (dd <= e.range && e.attackCd <= 0 && los) { startChaosAttack(game, e, hero, dd); return; }
+    if (los && dd <= 0.95) {
+      // Stands its ground in the hero's face, axe ready.
+      game.moveEntity(e, e.sepX * e.speed * dt * 0.4, e.sepY * e.speed * dt * 0.4, e.radius);
+      e.facing = (hero.x - e.x - (hero.y - e.y)) >= 0 ? 1 : -1;
+      e.moving = false;
+      return;
+    }
+    chaseMove(game, e, dt, 0.94);
   } else {
     chaseMove(game, e, dt, 1);
   }
@@ -562,7 +595,7 @@ export function onEnemyHit(game, e, damage, dirX, dirY) {
   const def = ENEMY_DEFS[e.type];
   if (!e.alerted) alertEnemy(game, e, 0.08);
   if (e.isBoss) return;
-  const force = (e.type === 'orc' ? 3.2 : 5.4) * (def.knockbackRes ?? 1);
+  const force = (e.type === 'orc' ? 3.2 : e.type === 'chaos' ? 2.7 : 5.4) * (def.knockbackRes ?? 1);
   e.kx += dirX * force; e.ky += dirY * force;
   if ((e.state === 'chase' || e.state === 'idle') && damage > e.maxHp * 0.14) {
     e.state = 'hurt';

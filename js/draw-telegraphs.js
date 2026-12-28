@@ -102,6 +102,8 @@ export function drawTelegraphs(ctx, game, origin, time) {
       const [sx, sy] = S(origin, e.x, e.y);
       ctx.save(); ctx.strokeStyle = `rgba(190,160,255,${0.4 + 0.4 * p})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(sx, sy, 15 * (0.6 + 0.4 * p), 7.5 * (0.6 + 0.4 * p), 0, 0, TAU); ctx.stroke(); ctx.restore();
+    } else if (e.type === 'chaos') {
+      drawWedge(ctx, origin, e.x, e.y, e.aimDirX, e.aimDirY, 1.78, 0.95, p, '255,104,44');
     } else if (e.type === 'boss') {
       if (e.attackKind === 'cleave') {
         drawCircleTelegraph(ctx, origin, e.x, e.y, 2.55, p, time, e.enraged ? '255,74,64' : '214,72,96');

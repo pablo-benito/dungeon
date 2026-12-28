@@ -271,8 +271,8 @@ export function generateDungeon(seedStr, floorIdx) {
   // 8. Enemies per room (except the starting one; the boss replaces the enemies in its room).
   const compByFloor = [
     [['goblin', 0.55], ['orc', 0.2], ['skeleton', 0.25]],
-    [['goblin', 0.4], ['orc', 0.3], ['skeleton', 0.3]],
-    [['goblin', 0.3], ['orc', 0.35], ['skeleton', 0.35]],
+    [['goblin', 0.36], ['orc', 0.28], ['skeleton', 0.28], ['chaos', 0.08]],
+    [['goblin', 0.25], ['orc', 0.3], ['skeleton', 0.27], ['chaos', 0.18]],
   ];
   const comp = compByFloor[floorIdx];
   const pickType = () => {
@@ -311,8 +311,15 @@ export function generateDungeon(seedStr, floorIdx) {
     if (floorIdx > 0 && rng() < 0.25) count += 1;
     let types = [];
     for (let k = 0; k < count; k++) types.push(pickType());
+    // At most one Chaos Warrior per room: they are elite encounters.
+    let chaosSeen = 0;
+    for (let k = 0; k < types.length; k++) {
+      if (types[k] !== 'chaos') continue;
+      chaosSeen++;
+      if (chaosSeen > 1) types[k] = k % 2 === 0 ? 'orc' : 'skeleton';
+    }
     // Ensures at least one melee enemy and some variety in large rooms.
-    if (!types.some(t => t === 'goblin' || t === 'orc')) types[0] = floorIdx === 0 ? 'goblin' : 'orc';
+    if (!types.some(t => t === 'goblin' || t === 'orc' || t === 'chaos')) types[0] = floorIdx === 0 ? 'goblin' : 'orc';
     if (count >= 3 && new Set(types).size === 1) types[count - 1] = types[0] === 'goblin' ? 'skeleton' : 'goblin';
     for (const type of types) {
       const spot = freeSpotInRoom(r, taken, 1.15);

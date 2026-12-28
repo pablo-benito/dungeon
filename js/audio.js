@@ -71,7 +71,7 @@ export class AudioEngine {
   resume() {
     try {
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-    } catch (err) { /* silencioso */ }
+    } catch (err) { /* silent */ }
   }
 
   setMuted(m) {
@@ -81,7 +81,7 @@ export class AudioEngine {
         this.master.gain.cancelScheduledValues(this.ctx.currentTime);
         this.master.gain.setTargetAtTime(this.muted ? 0 : 0.62, this.ctx.currentTime, 0.03);
       }
-    } catch (err) { /* silencioso */ }
+    } catch (err) { /* silent */ }
   }
 
   toggleMute() { this.setMuted(!this.muted); return this.muted; }
@@ -102,7 +102,7 @@ export class AudioEngine {
       this.ambBus.gain.setTargetAtTime(this.ducked ? ambVol * 0.5 : ambVol, t, 0.4);
       this.step = 0;
       this.nextTime = t + 0.1;
-    } catch (err) { /* silencioso */ }
+    } catch (err) { /* silent */ }
   }
 
   setDucked(v) {
@@ -136,7 +136,7 @@ export class AudioEngine {
       const dl = c.createOscillator(); dl.frequency.value = 0.11;
       const dlg = c.createGain(); dlg.gain.value = 60;
       dl.connect(dlg); dlg.connect(lp.frequency); dl.start();
-    } catch (err) { /* silencioso */ }
+    } catch (err) { /* silent */ }
   }
 
   _tick() {
@@ -152,7 +152,7 @@ export class AudioEngine {
         this.step++;
         this.nextTime += stepDur;
       }
-    } catch (err) { /* silencioso */ }
+    } catch (err) { /* silent */ }
   }
 
   _scheduleStep(step, t, stepDur) {

@@ -15,6 +15,10 @@ export const ENEMY_DEFS = {
     name: 'Skeleton archer', hp: 38, damage: 10, speed: 2.55, radius: 0.33, xp: 19,
     windup: 0.58, recover: 0.28, cooldown: 1.65, range: 6.3, projectileSpeed: 5.5, knockbackRes: 1.0, turnRate: 7,
   },
+  chaos: {
+    name: 'Chaos Warrior', hp: 132, damage: 22, speed: 1.95, radius: 0.46, xp: 44,
+    windup: 0.86, recover: 0.48, cooldown: 2.05, range: 1.78, knockbackRes: 0.18, turnRate: 3.8, armor: 0.15,
+  },
   boss: {
     name: 'Morgrath, the Orc Necromancer King', hp: 760, damage: 25, speed: 2.12, radius: 0.62, xp: 260,
     windup: 0.95, recover: 0.5, cooldown: 1.25, range: 2.3, knockbackRes: 0.04, turnRate: 3.6,
@@ -64,6 +68,7 @@ export function createEnemy(spec, floorIdx, cfg, id, rng) {
     speed: def.speed * speedMult, xp: Math.round(def.xp * xpMult),
     state: 'idle', stateTimer: 0, attackCd: rand(rng, 0.25, 0.9),
     windup: def.windup, recover: def.recover, cooldown: def.cooldown, range: def.range,
+    armor: def.armor || 0,
     windupT: 0, windupTotal: 0, recoverT: 0, attackKind: null,
     aimX: 0, aimY: 0, aimDirX: 1, aimDirY: 0, lockX: 0, lockY: 0,
     flash: 0, hurtT: 0, kx: 0, ky: 0, deadT: 0, alive: true, alerted: false,

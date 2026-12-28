@@ -31,7 +31,8 @@ SEEDS_AI = ['SIM-A', 'SIM-B', 'SIM-C', 'NIGHT']
 JS_GENERATION = """(() => {
   const g = window.__game;
   const seeds = %s;
-  const out = { floors: 0, errors: [], issues: [], chests: 0, enemies: 0, bossHp: 0 };
+  const out = { floors: 0, errors: [], issues: [], chests: 0, enemies: 0, bossHp: 0,
+                byType: {}, byFloor: [{}, {}, {}] };
   function bfs(d, sx, sy) {
     const W = d.width, H = d.height, seen = new Uint8Array(W * H), q = [sy * W + sx];
     seen[sy * W + sx] = 1;
@@ -79,6 +80,8 @@ JS_GENERATION = """(() => {
         if (g.enemies.length < 8) out.issues.push(seed + '/' + f + ': too few enemies (' + g.enemies.length + ')');
         out.enemies += g.enemies.length;
         for (const e of g.enemies) {
+          out.byType[e.type] = (out.byType[e.type] || 0) + 1;
+          out.byFloor[f][e.type] = (out.byFloor[f][e.type] || 0) + 1;
           if (g.blocked(e.x, e.y, e.radius * 0.8)) out.issues.push(seed + '/' + f + ': ' + e.type + ' in a blocked area');
           if (e.roomId < 0) out.issues.push(seed + '/' + f + ': enemy with no room');
         }
@@ -95,7 +98,7 @@ JS_AI = """(() => {
   const g = window.__game, inp = g.input;
   const seeds = %s;
   const out = { steps: 0, floors: 0, kills: 0, levelups: 0, maxProj: 0, badPos: 0,
-                states: {}, errors: [], earlyStops: [] };
+                states: {}, attacksByType: {}, errors: [], earlyStops: [] };
   for (const seed of seeds) {
     for (let f = 0; f < 3; f++) {
       try {
@@ -130,6 +133,7 @@ JS_AI = """(() => {
           if (g.projectiles.length > out.maxProj) out.maxProj = g.projectiles.length;
           for (const e of g.enemies) {
             out.states[e.state] = (out.states[e.state] || 0) + 1;
+            if (e.state === 'attack') out.attacksByType[e.type] = (out.attacksByType[e.type] || 0) + 1;
             if (!isFinite(e.x) || !isFinite(e.y) || !isFinite(e.hp)) out.badPos++;
           }
         }
@@ -183,6 +187,11 @@ async def amain(argv):
             s.check('No exceptions while generating', not gen['errors'], '; '.join(gen['errors'][:3]))
             s.check('Spawn, stairs/portal, boss and chests always reachable; enemies on free floor',
                     not gen['issues'], '; '.join(gen['issues'][:4]) or '0 issues')
+            s.check('All enemy types spawn (Chaos Warriors only on deeper floors)',
+                    all(gen['byType'].get(t, 0) > 0 for t in ('goblin', 'orc', 'skeleton', 'chaos'))
+                    and not gen['byFloor'][0].get('chaos', 0)
+                    and gen['byFloor'][1].get('chaos', 0) > 0 and gen['byFloor'][2].get('chaos', 0) > 0,
+                    ', '.join(f'{k}:{v}' for k, v in sorted(gen['byType'].items())))
 
             s.section(f'AI and combat simulation ({len(SEEDS_AI)} seeds × 3 floors × 420 steps)')
             ai = await c.eval(JS_AI % repr(SEEDS_AI).replace("'", '"'))
@@ -195,6 +204,8 @@ async def amain(argv):
             seen_ok = need.issubset(set(ai['states']))
             s.check('AI states exercised', seen_ok and ai['kills'] > 0,
                     ', '.join(f'{k}:{v}' for k, v in sorted(ai['states'].items())) + f" · kills {ai['kills']}")
+            s.check('Chaos Warrior AI attacks exercised', ai['attacksByType'].get('chaos', 0) > 0,
+                    ', '.join(f'{k}:{v}' for k, v in sorted(ai['attacksByType'].items())))
             s.check('Level-ups and projectiles exercised', ai['levelups'] > 0 and ai['maxProj'] > 0,
                     f"{ai['levelups']} level-ups, up to {ai['maxProj']} simultaneous projectiles")
         except Exception as err:
