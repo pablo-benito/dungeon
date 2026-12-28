@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#090a0f">
+  <title>Cripta de las Sombras</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2310141c'/%3E%3Cpath d='M32 6l6 16 10-4-6 14 14 6-16 4 4 12-12-8-12 8 4-12-16-4 14-6-6-14 10 4z' fill='%23e8a33c'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2310141c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Cripta de las Sombras"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <section class="hud-topleft panel">
+      <div class="portrait" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><defs><radialGradient id="pg" cx="45%" cy="35%"><stop offset="0" stop-color="#4b556b"/><stop offset="1" stop-color="#171b25"/></radialGradient></defs><circle cx="32" cy="32" r="31" fill="url(#pg)"/><path d="M12 54c3-12 11-17 20-17s17 5 20 17z" fill="#7e2a2c"/><path d="M22 43c2-9 5-14 10-14s8 5 10 14c-4 4-16 4-20 0z" fill="#b33a37"/><circle cx="32" cy="25" r="10" fill="#e0b38b"/><path d="M21 24c0-9 5-13 11-13s11 4 11 13c-3-4-6-5-11-5s-8 1-11 5z" fill="#39404f"/><path d="M23 27l18 0-2 4-7 4-7-4z" fill="#2a2f3b" opacity=".85"/><circle cx="28" cy="26" r="1.3" fill="#ffd76a"/><circle cx="36" cy="26" r="1.3" fill="#ffd76a"/></svg>
+      </div>
+      <div class="hero-info">
+        <div class="hero-line"><span class="hero-name">Kael, el Errante</span><span id="hud-level" class="level-badge">Nv. 1</span></div>
+        <div class="bar hp"><div id="hud-hp-fill" class="bar-fill"></div><span id="hud-hp-text" class="bar-text">100 / 100</span></div>
+        <div class="bar xp"><div id="hud-xp-fill" class="bar-fill"></div><span id="hud-xp-text" class="bar-text">0 / 40 XP</span></div>
+        <div class="hero-stats">
+          <span title="Daño">⚔ <b id="hud-dmg">14</b></span>
+          <span title="Armadura">🛡 <b id="hud-arm">0</b></span>
+          <span title="Probabilidad de crítico">✦ <b id="hud-crit">12%</b></span>
+          <span title="Velocidad de ataque">ϟ <b id="hud-aspd">1.6/s</b></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="hud-topcenter">
+      <div class="floor-plaque panel">
+        <div id="hud-floor-label" class="floor-label">PLANTA I</div>
+        <div id="hud-floor-name" class="floor-name">Las Catacumbas</div>
+      </div>
+      <div id="hud-objective" class="objective">Encuentra las escaleras y limpia la sala.</div>
+      <div id="boss-bar" class="boss-bar hidden">
+        <div class="boss-head"><span id="boss-name">Morgrath, Rey Orco Nigromante</span><span id="boss-phase" class="boss-phase">Señor de la Cripta</span></div>
+        <div class="boss-track"><div id="boss-fill" class="boss-fill"></div><div class="boss-shine"></div></div>
+      </div>
+    </section>
+
+    <section class="hud-topright">
+      <div class="minimap-panel panel">
+        <div class="minimap-head"><span>Mapa de la cripta</span><span id="hud-seed" class="seed-tag">SEMILLA</span></div>
+        <canvas id="minimap" width="200" height="200" aria-label="Minimapa"></canvas>
+      </div>
+      <div class="resource-row panel">
+        <div class="resource" title="Monedas"><span class="res-icon coin">●</span><b id="hud-coins">0</b></div>
+        <div class="resource" title="Pociones"><span class="res-icon potion">⚱</span><b id="hud-potions">2</b></div>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pausa (Esc)" aria-label="Pausar">
+          <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Silenciar (M)" aria-label="Silenciar audio">
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="sound-waves" d="M16 8.5c1.8 1.7 1.8 5.3 0 7M18.6 6c3 3.1 3 8.9 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="muted-x" d="M16 9l5 6m0-6l-5 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <div id="banner" class="banner hidden"><div id="banner-kicker" class="banner-kicker">PLANTA I</div><div id="banner-title" class="banner-title">Las Catacumbas</div></div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="prompt" class="prompt hidden"><kbd>E</kbd><span id="prompt-text"></span></div>
+
+    <div class="action-bar">
+      <div class="slot" id="slot-attack" title="Atacar (clic izquierdo)">
+        <span class="slot-key">Clic izq.</span>
+        <span class="slot-icon"><svg viewBox="0 0 32 32"><path d="M25.5 4.5l2 2-14 14-3-1 1-3z" fill="#d9dee8"/><path d="M10.5 19.5l2 2-4.5 4.5-2-2z" fill="#e8a33c"/><path d="M6 24l2 2-2 3-3-3z" fill="#8a5a2b"/></svg></span>
+        <span class="slot-name">Tajo</span>
+        <div id="cd-attack" class="slot-cd"></div>
+      </div>
+      <div class="slot" id="slot-dash" title="Esquivar (Espacio)">
+        <span class="slot-key">Espacio</span>
+        <span class="slot-icon"><svg viewBox="0 0 32 32"><path d="M5 18h11l-3-4 2-2 7 7-7 7-2-2 3-4H5z" fill="#8fd3ff"/><path d="M12 11h9l-2-3 1.6-1.6L27 13l-6.4 6.6L19 18l2-3h-9z" fill="#8fd3ff" opacity=".45"/></svg></span>
+        <span class="slot-name">Paso sombrío</span>
+        <div id="cd-dash" class="slot-cd"></div>
+        <span id="cd-dash-text" class="slot-cd-text"></span>
+      </div>
+      <div class="slot" id="slot-potion" title="Beber poción (Q)">
+        <span class="slot-key">Q</span>
+        <span class="slot-icon"><svg viewBox="0 0 32 32"><path d="M12 4h8v3h-2v5c4 2 6 5 6 9a8 8 0 01-16 0c0-4 2-7 6-9V7h-2z" fill="#7ee0a8"/><path d="M9.5 21a6.5 6.5 0 0013 0c0-2-.7-3.7-2-5H11.5c-1.3 1.3-2 3-2 5z" fill="#e04b5a"/><rect x="11" y="3" width="10" height="3" rx="1" fill="#c9a86a"/></svg></span>
+        <span class="slot-name">Poción</span>
+        <span id="slot-potion-count" class="slot-badge">2</span>
+        <div id="cd-potion" class="slot-cd"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE -->
+  <div id="screen-title" class="screen title-screen">
+    <div class="title-shade"></div>
+    <div class="title-content">
+      <div class="kicker"><span></span> ARPG DE MAZMORRAS <span></span></div>
+      <h1 class="game-title"><span class="t-main">CRIPTA</span><span class="t-sub">DE LAS SOMBRAS</span></h1>
+      <p class="tagline">Tres plantas. Un rey maldito. Ninguna antorcha arde para siempre.</p>
+
+      <div class="title-grid">
+        <div class="controls-card panel">
+          <h3>Controles</h3>
+          <div class="ctrl"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>Moverse</span></div>
+          <div class="ctrl"><span class="keys"><kbd>Ratón</kbd></span><span>Apuntar</span></div>
+          <div class="ctrl"><span class="keys"><kbd>Clic izq.</kbd></span><span>Atacar</span></div>
+          <div class="ctrl"><span class="keys"><kbd>Espacio</kbd></span><span>Esquivar (invulnerable)</span></div>
+          <div class="ctrl"><span class="keys"><kbd>Q</kbd></span><span>Beber poción</span></div>
+          <div class="ctrl"><span class="keys"><kbd>E</kbd></span><span>Interactuar / descender</span></div>
+          <div class="ctrl"><span class="keys"><kbd>Esc</kbd> / <kbd>P</kbd> / <kbd>M</kbd></span><span>Pausa / silenciar</span></div>
+        </div>
+        <div class="start-card">
+          <p class="lore">La niebla cubre las catacumbas de Valdros. Desciende, hazte más fuerte con cada hallazgo y acaba con <em>Morgrath, el Rey Orco Nigromante</em>, antes de que su ejército se alce.</p>
+          <div class="enemy-row">
+            <span class="enemy-chip"><i class="dot goblin"></i>Goblins veloces</span>
+            <span class="enemy-chip"><i class="dot orc"></i>Orcos brutales</span>
+            <span class="enemy-chip"><i class="dot skel"></i>Esqueletos arcanos</span>
+          </div>
+          <div class="seed-row">
+            <label for="seed-input">Semilla</label>
+            <input id="seed-input" type="text" maxlength="24" spellcheck="false" autocomplete="off" value="VALDROS-01">
+            <button id="btn-seed" class="btn ghost small" type="button" title="Generar semilla aleatoria">Aleatoria</button>
+          </div>
+          <button id="btn-play" class="btn primary big" type="button">Descender a la cripta</button>
+          <div class="start-foot"><span>Se recomienda teclado y ratón</span><button id="btn-mute-title" class="link-btn" type="button">Audio: activado</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL UP -->
+  <div id="screen-levelup" class="screen modal-screen hidden">
+    <div class="modal levelup-modal">
+      <div class="levelup-rays" aria-hidden="true"></div>
+      <div class="kicker"><span></span> NUEVO NIVEL <span></span></div>
+      <h2 id="levelup-title" class="modal-title gold">Elige una bendición</h2>
+      <p class="modal-sub">El poder de la cripta te reconoce. Selecciona una mejora pasiva permanente.</p>
+      <div id="upgrade-cards" class="upgrade-cards"></div>
+      <div class="modal-hint">Pulsa <kbd>1</kbd>, <kbd>2</kbd> o <kbd>3</kbd> para elegir</div>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="screen-pause" class="screen modal-screen hidden">
+    <div class="modal narrow">
+      <div class="kicker"><span></span> DESCANSO <span></span></div>
+      <h2 class="modal-title">Pausa</h2>
+      <div id="pause-stats" class="stats-grid compact"></div>
+      <div class="pause-controls">
+        <div><kbd>WASD</kbd> / <kbd>Flechas</kbd> Mover</div><div><kbd>Clic izq.</kbd> Atacar</div>
+        <div><kbd>Espacio</kbd> Esquivar</div><div><kbd>Q</kbd> Poción</div>
+        <div><kbd>E</kbd> Interactuar</div><div><kbd>Esc</kbd> Reanudar</div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn primary" type="button">Reanudar</button>
+        <button id="btn-pause-restart" class="btn ghost" type="button">Reiniciar descenso</button>
+        <button id="btn-pause-menu" class="btn ghost" type="button">Volver al título</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEFEAT -->
+  <div id="screen-defeat" class="screen modal-screen hidden">
+    <div class="modal narrow defeat-modal">
+      <div class="kicker danger"><span></span> FIN DEL DESCENSO <span></span></div>
+      <h2 class="modal-title blood">Has caído</h2>
+      <p id="defeat-text" class="modal-sub">La cripta reclama a un héroe más. Pero las sombras recuerdan tu nombre.</p>
+      <div id="defeat-stats" class="stats-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-retry" class="btn primary" type="button">Reintentar</button>
+        <button id="btn-defeat-menu" class="btn ghost" type="button">Volver al título</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY -->
+  <div id="screen-victory" class="screen modal-screen hidden">
+    <div class="modal narrow victory-modal">
+      <div class="victory-glow" aria-hidden="true"></div>
+      <div class="kicker gold"><span></span> LA CRIPTA CALLA <span></span></div>
+      <h2 class="modal-title gold">¡Victoria!</h2>
+      <p class="modal-sub">Morgrath ha caído y su ejército se deshace en polvo. Valdros verá un nuevo amanecer.</p>
+      <div id="victory-stats" class="stats-grid"></div>
+      <div class="loot-summary" id="victory-loot"></div>
+      <div class="modal-actions">
+        <button id="btn-again" class="btn primary" type="button">Descender de nuevo</button>
+        <button id="btn-victory-menu" class="btn ghost" type="button">Volver al título</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fade" class="fade"></div>
+  <noscript><div class="noscript">Cripta de las Sombras necesita JavaScript para funcionar.</div></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
