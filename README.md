@@ -52,7 +52,11 @@ En las pantallas de mejora también puedes elegir con las teclas `1`, `2` y `3`.
 index.html          Estructura del HUD y las pantallas
 css/style.css       Estilos de la interfaz
 js/main.js          Arranque, bucle principal (requestAnimationFrame) y conexión con la UI
-js/game.js          Núcleo: estados, combate, botín, salas, progresión y cámara
+js/game.js          Núcleo: construcción, escena de título, bucle principal, cámara y mundo
+js/run.js           Ciclo de partida: inicio, plantas, objetivo, pausa, victoria/derrota, niveles
+js/combat.js        Combate del héroe, daño, muerte de enemigos, pociones y proyectiles
+js/loot.js          Objetos recogibles (monedas, pociones, reliquias) y cofres
+js/rooms.js         Interacción, descenso de planta, salas, jefe y transiciones
 js/ai.js            IA de enemigos, jefe, campo de flujo y separación
 js/dungeon.js       Generación procedural, salas, colisiones y niebla de guerra
 js/entities.js      Fábricas de héroe, enemigos, proyectiles y recogibles
@@ -122,4 +126,6 @@ Las pruebas usan `__game` para colocar al héroe o a un enemigo y que la ejecuci
 - El progreso de una partida vive en memoria; solo se guardan en `localStorage` (si el navegador lo permite) el estado de silencio y el número de victorias.
 - En pausa o en pantallas modales el mundo deja de redibujarse para ahorrar trabajo de composición. Si añades un estado modal nuevo, inclúyelo en `STILL_STATES` de `js/main.js`.
 - Evita `ctx.filter` y sombras difuminadas sobre el canvas animado: en rasterizado por software (sin GPU) hunden los FPS. Para destellos usa superposiciones con `globalCompositeOperation = 'lighter'`.
+- Los modales no usan `backdrop-filter: blur()`: al abrirse, `ui.js` reduce el último fotograma del canvas a una miniatura desenfocada (64 px de ancho) que CSS estira como fondo (`--modal-bg`). Con `backdrop-filter`, los rayos giratorios del modal de subida de nivel obligaban a redifuminar el canvas entero en cada fotograma (~37 ms/fotograma en software; ahora ~17 ms).
+- `Game` se reparte en `game.js` (núcleo), `run.js`, `combat.js`, `loot.js` y `rooms.js`: los cuatro últimos exportan un objeto de métodos que `game.js` instala en `Game.prototype`. Para añadir un método nuevo, va en el módulo que le corresponda y se llama igual (`this.metodo()`), sin imports entre módulos.
 - La victoria tiene prioridad sobre las subidas de nivel pendientes: al morir el jefe se abre una cuenta atrás de 2,6 s (`victoryT`) y luego se muestra la pantalla de victoria.

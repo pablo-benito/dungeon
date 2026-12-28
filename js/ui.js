@@ -77,10 +77,29 @@ export class UI {
   setHudVisible(v) { this.el.hud.classList.toggle('hidden', !v); }
 
   showScreen(name) {
+    if (name && name !== 'title') this._captureBackdrop();
     for (const s of this.screens) {
       const el = this.el[s];
       if (el) el.classList.toggle('hidden', s !== name);
     }
+  }
+
+  // Fondo de los modales: reduce el último fotograma del canvas a una miniatura desenfocada que
+  // CSS estira a pantalla completa. Hace el papel de `backdrop-filter: blur()` sin tener que
+  // redifuminar el canvas en cada fotograma de las animaciones del modal.
+  _captureBackdrop() {
+    const src = $('game');
+    if (!src || !src.width || !src.height) return;
+    const w = 64, h = Math.max(1, Math.round(w * src.height / src.width));
+    let bg = this._bgCanvas;
+    if (!bg) bg = this._bgCanvas = document.createElement('canvas');
+    bg.width = w; bg.height = h;
+    const ctx = bg.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.filter = 'blur(1.4px)';
+    ctx.drawImage(src, 0, 0, w, h);
+    document.documentElement.style.setProperty('--modal-bg', `url("${bg.toDataURL('image/jpeg', 0.8)}")`);
   }
   showTitle() { this.showScreen('title'); this.setHudVisible(false); this.setPrompt(null); this.hideBoss(); this.clearToasts(); }
   hideScreens() { this.showScreen(null); }
