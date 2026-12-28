@@ -1,4 +1,4 @@
-// IA de enemigos: estados reposo/alerta/persecución/ataque/daño/muerte, separación y patrones del jefe.
+// Enemy AI: idle/alert/chase/attack/hurt/dead states, separation and boss patterns.
 import { TAU, clamp, norm, rand } from './utils.js';
 import { isPassableNav, isFloor } from './dungeon.js';
 import { createEnemy, createProjectile, ENEMY_DEFS } from './entities.js';
@@ -6,7 +6,7 @@ import { createEnemy, createProjectile, ENEMY_DEFS } from './entities.js';
 const NB8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // ============================================================
-// Línea de visión y campo de flujo (BFS desde el héroe)
+// Line of sight and flow field (BFS from the hero)
 // ============================================================
 export function hasLineOfSight(d, x0, y0, x1, y1) {
   const dx = x1 - x0, dy = y1 - y0;
@@ -79,7 +79,7 @@ function flowDir(game, e) {
 }
 
 // ============================================================
-// Despertar de enemigos
+// Waking enemies
 // ============================================================
 export function alertEnemy(game, e, delay = 0.32) {
   if (!e.alive) return;
@@ -107,7 +107,7 @@ export function alertRoom(game, roomId, delayBase = 0.26) {
 }
 
 // ============================================================
-// Separación entre enemigos y respecto al héroe
+// Separation between enemies and from the hero
 // ============================================================
 function computeSeparation(game) {
   const es = game.enemies;
@@ -149,7 +149,7 @@ function capSep(e) {
 }
 
 // ============================================================
-// Ataques cuerpo a cuerpo / a distancia
+// Melee / ranged attacks
 // ============================================================
 function beginAttack(game, e, def, kind, windup) {
   e.state = 'attack';
@@ -204,10 +204,10 @@ function executeEnemyAttack(game, e) {
 }
 
 // ============================================================
-// Estados de enemigos normales
+// Normal enemy states
 // ============================================================
 function updateIdle(game, e, dt) {
-  // Patrulla perezosa alrededor del punto de origen (solo si su sala ya está despierta).
+  // Lazy patrol around the home point (only if its room is already awake).
   e.patrolT -= dt;
   if (e.patrolT <= 0) {
     const a = Math.random() * TAU, r = 0.4 + Math.random() * 0.9;
@@ -247,7 +247,7 @@ function retreatMove(game, e, dt, speedMul = 1) {
   const hero = game.hero, d = game.dungeon;
   capSep(e);
   const dx = e.x - hero.x, dy = e.y - hero.y, dd = Math.hypot(dx, dy) || 1e-5;
-  // Retrocede en línea recta si hay espacio; si no, rodea al héroe.
+  // Backs away in a straight line if there is room; otherwise circles the hero.
   let mx = dx / dd, my = dy / dd;
   const probe = 0.55;
   const clearAhead = isPassableNav(d, Math.floor(e.x + mx * probe), Math.floor(e.y + my * probe));
@@ -290,7 +290,7 @@ function updateChase(game, e, dt, hero, dd, nx, ny) {
   const los = dd < 7 && hasLineOfSight(d, e.x, e.y, hero.x, hero.y);
   if (e.type === 'goblin') {
     if (dd <= e.range && e.attackCd <= 0 && los) { startGoblinAttack(game, e, hero, dd); return; }
-    // Danza alrededor del héroe mientras espera para atacar.
+    // Dances around the hero while waiting to attack.
     const ahead = e.x + nx * 0.6, aheadY = e.y + ny * 0.6;
     if (los && dd < 2.2 && e.attackCd > 0.18) {
       const back = dd < 1.05 ? -0.55 : 0.35;
@@ -308,7 +308,7 @@ function updateChase(game, e, dt, hero, dd, nx, ny) {
   } else if (e.type === 'orc') {
     if (dd <= e.range + 0.25 && e.attackCd <= 0 && los) { startOrcAttack(game, e, hero); return; }
     if (los && dd < e.range * 0.82 && e.attackCd > 0.25) {
-      // Se planta y espera su siguiente golpe.
+      // Plants its feet and waits for its next strike.
       game.moveEntity(e, e.sepX * e.speed * dt * 0.4, e.sepY * e.speed * dt * 0.4, e.radius);
       e.facing = (hero.x - e.x - (hero.y - e.y)) >= 0 ? 1 : -1;
       e.moving = false;
@@ -319,7 +319,7 @@ function updateChase(game, e, dt, hero, dd, nx, ny) {
     if (los && dd <= e.range && e.attackCd <= 0) { startSkeletonAttack(game, e, hero, dd); return; }
     if (los && dd < 3.4) { retreatMove(game, e, dt, 1.05); return; }
     if (los && dd <= 6.6) {
-      // Mantiene distancia y se coloca lateralmente.
+      // Keeps its distance and strafes sideways.
       const tx = -ny * e.orbitDir, ty = nx * e.orbitDir;
       let mx = tx * 0.8 + e.sepX * 0.8, my = ty * 0.8 + e.sepY * 0.8;
       if (!isPassableNav(d, Math.floor(e.x + mx * 0.6), Math.floor(e.y + my * 0.6))) { mx = -tx * 0.8 + e.sepX; my = -ty * 0.8 + e.sepY; }
@@ -336,7 +336,7 @@ function updateChase(game, e, dt, hero, dd, nx, ny) {
 }
 
 // ============================================================
-// JEFE: Morgrath, el Rey Orco Nigromante
+// BOSS: Morgrath, the Orc Necromancer King
 // ============================================================
 function bossSummonPoints(game, e) {
   const d = game.dungeon, pts = [];
@@ -418,10 +418,10 @@ function updateBoss(game, e, dt, hero, dd, nx, ny) {
     e.enraged = true;
     e.speed *= 1.22;
     e.cooldown *= 0.72;
-    e.phaseLabel = 'Furia final';
+    e.phaseLabel = 'Final Fury';
     game.onBossEnrage(e);
-  } else if (!e.enraged && ratio <= 0.65 && e.phaseLabel === 'Señor de la Cripta') {
-    e.phaseLabel = 'Furia creciente';
+  } else if (!e.enraged && ratio <= 0.65 && e.phaseLabel === 'Lord of the Crypt') {
+    e.phaseLabel = 'Rising Fury';
     e.cooldown *= 0.88;
   }
   switch (e.state) {
@@ -448,8 +448,8 @@ function updateBoss(game, e, dt, hero, dd, nx, ny) {
       if (e.recoverT <= 0) { e.state = 'chase'; e.attackCd = e.cooldown * (e.enraged ? 0.78 : 1); }
       break;
     case 'chase': {
-      // Turnos del jefe: 1) abanico de huesos, 2) tajo sísmico si está cerca (si no, abanico),
-      // 3) invocación de esbirros si quedan pocos (si no, tajo/abanico). Así usa los tres patrones.
+      // Boss rotation: 1) bone fan, 2) seismic cleave if close (otherwise fan),
+      // 3) summon minions if few remain (otherwise cleave/fan). This way it uses all three patterns.
       const los = dd < 9 && hasLineOfSight(game.dungeon, e.x, e.y, hero.x, hero.y);
       if (e.attackCd <= 0 && los) {
         let minions = 0;
@@ -472,7 +472,7 @@ function updateBoss(game, e, dt, hero, dd, nx, ny) {
 }
 
 // ============================================================
-// Bucle principal de IA
+// Main AI loop
 // ============================================================
 export function updateEnemies(game, dt) {
   const hero = game.hero, d = game.dungeon;
@@ -480,7 +480,7 @@ export function updateEnemies(game, dt) {
 
   for (const e of game.enemies) {
     if (!e.alive) {
-      // Los cadáveres siguen visibles un instante (render usa deadT para desvanecerlos).
+      // Corpses stay visible for a moment (the renderer uses deadT to fade them out).
       if (e.deadT < 5) e.deadT += dt;
       continue;
     }
@@ -488,7 +488,7 @@ export function updateEnemies(game, dt) {
     const discovered = !!(room && room.discovered);
     if (!discovered && !e.alerted) continue;
     if (!e.alerted) {
-      // Suele despertarlo alertRoom al descubrir la sala; esto cubre enemigos añadidos después.
+      // alertRoom usually wakes it when the room is discovered; this covers enemies added later.
       const hx = hero.x - e.x, hy = hero.y - e.y;
       if (hx * hx + hy * hy < 64) alertEnemy(game, e, e.isBoss ? 0.95 : 0.3);
       else { updateIdle(game, e, dt); continue; }
@@ -497,7 +497,7 @@ export function updateEnemies(game, dt) {
     e.flash = Math.max(0, e.flash - dt * 6);
     e.attackCd = Math.max(0, e.attackCd - dt);
 
-    // Retroceso por golpes recibidos.
+    // Knockback from received hits.
     if (Math.abs(e.kx) + Math.abs(e.ky) > 0.03) {
       game.moveEntity(e, e.kx * dt, e.ky * dt, e.radius);
       const f = Math.exp(-10 * dt);
@@ -556,7 +556,7 @@ export function updateEnemies(game, dt) {
   }
 }
 
-// Reacción al recibir un golpe: se alerta y, si está libre, se aturde brevemente.
+// Reaction to being hit: wakes up and, if not busy, is briefly stunned.
 export function onEnemyHit(game, e, damage, dirX, dirY) {
   if (!e.alive) return;
   const def = ENEMY_DEFS[e.type];

@@ -1,4 +1,4 @@
-// Combate del héroe: tajos, daño, muerte de enemigos, pociones y proyectiles.
+// Hero combat: slashes, damage, enemy death, potions and projectiles.
 import { TAU, clamp } from './utils.js';
 import { isFloor } from './dungeon.js';
 import { createPickup, createCoins } from './entities.js';
@@ -6,7 +6,7 @@ import { generateItem, armorReduction } from './progression.js';
 import { onEnemyHit, hasLineOfSight } from './ai.js';
 import { aimScreenAngle } from './draw-hero.js';
 
-// Se instalan en Game.prototype desde game.js (ver el final de ese archivo).
+// Installed on Game.prototype from game.js (see the end of that file).
 export const combatMethods = {
   startSwing() {
     const hero = this.hero, st = hero.stats;
@@ -93,7 +93,7 @@ export const combatMethods = {
     this.addNumber(e.x, e.y - 0.15, `+${e.xp} XP`, '#c3abff', 14, 46);
     this.audio.play('kill');
 
-    // Polvo y huesos.
+    // Dust and bones.
     const cols = e.type === 'skeleton' ? ['#efe9d8', '#b9a7ee', '#8d86a0'] : e.type === 'orc' ? ['#8a9759', '#d9b25e', '#5e667a', '#c8a15d'] : ['#74ab50', '#c8a15d', '#e9dcc0', '#4e8138'];
     const n = e.type === 'orc' ? 16 : 10;
     for (let i = 0; i < n; i++) {
@@ -107,7 +107,7 @@ export const combatMethods = {
 
     if (e.isBoss) { this.onBossDefeated(e); return; }
 
-    // Botín: monedas, quizá poción y objeto.
+    // Loot: coins, maybe a potion and an item.
     const mult = e.type === 'orc' ? 1.6 : e.type === 'skeleton' ? 1.15 : 1;
     const coins = Math.max(1, Math.round((3 + this.floorIdx * 2.4 + rng() * 4) * mult));
     this.spawnCoins(e.x, e.y, coins);
@@ -146,14 +146,14 @@ export const combatMethods = {
       if (this.time - this.lastNoPotionToast > 2.5) {
         this.lastNoPotionToast = this.time;
         this.audio.play('sealed');
-        this.ui.toast('No te quedan <b>pociones</b>. Busca cofres o botín.', 'warn', 2200);
+        this.ui.toast('You have no <b>potions</b> left. Look for chests or loot.', 'warn', 2200);
       }
       return;
     }
     if (hero.hp >= st.maxHp - 0.5) {
       if (this.time - this.lastNoPotionToast > 2.2) {
         this.lastNoPotionToast = this.time;
-        this.ui.toast('Tu vida ya está al máximo.', 'info', 1800);
+        this.ui.toast('Your health is already full.', 'info', 1800);
       }
       return;
     }
@@ -236,7 +236,7 @@ export const combatMethods = {
           const dx = hero.x - p.x, dy = hero.y - p.y;
           const rr = p.hitR + hero.radius;
           if (dx * dx + dy * dy < rr * rr) {
-            if (hero.invuln > 0 || hero.dashInvuln > 0) continue; // atraviesa al héroe invulnerable
+            if (hero.invuln > 0 || hero.dashInvuln > 0) continue; // passes through the invulnerable hero
             p.alive = false;
             this.spawnParticle({ x: p.x, y: p.y, z: 24, life: 0.3, size: 9, color: p.color, glow: true, rgb: '220,160,255' });
             this.damageHero(p.damage, p.x - p.vx * 0.12, p.y - p.vy * 0.12);

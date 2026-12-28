@@ -1,4 +1,4 @@
-# Cripta de las Sombras — tests
+# Crypt of Shadows — tests
 
 A lightweight Python harness to test the game in headless Chrome/Chromium over CDP, with no Node and no heavy dependencies.
 

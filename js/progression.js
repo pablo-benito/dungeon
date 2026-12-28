@@ -1,4 +1,4 @@
-// Estadísticas del héroe, mejoras pasivas y generación de botín.
+// Hero stats, passive upgrades and loot generation.
 import { clamp, rand, randInt, pick } from './utils.js';
 
 export const BASE_STATS = {
@@ -20,17 +20,17 @@ export const BASE_STATS = {
 };
 
 export const UPGRADES = [
-  { id: 'furia', name: 'Furia de batalla', icon: '⚔', color: '#ff865c', maxStacks: 5, desc: 'Tu daño aumenta un <b>20%</b>.', apply: (s) => { s.damage *= 1.2; } },
-  { id: 'vitalidad', name: 'Corazón de león', icon: '✚', color: '#ef5d6b', maxStacks: 4, desc: 'Ganas <b>+28</b> de vida máxima y te curas al instante.', apply: (s) => { s.maxHp += 28; } },
-  { id: 'sed', name: 'Sed de sangre', icon: '❖', color: '#e06199', maxStacks: 3, desc: 'Robas un <b>4%</b> del daño infligido como vida.', apply: (s) => { s.lifesteal += 0.04; } },
-  { id: 'torbellino', name: 'Torbellino de acero', icon: '✺', color: '#f0b24a', maxStacks: 4, desc: 'Tu tajo barre un arco <b>más amplio</b> y llega más lejos (+0.16 de alcance).', apply: (s) => { s.arc += 0.34; s.range += 0.16; } },
-  { id: 'paso', name: 'Paso sombrío', icon: '➤', color: '#70c8ff', maxStacks: 3, desc: 'Esquiva un <b>22%</b> más a menudo y recorres <b>+0.5</b> de distancia.', apply: (s) => { s.dashCooldown *= 0.78; s.dashDistance += 0.5; } },
-  { id: 'reflejos', name: 'Reflejos de cazador', icon: 'ϟ', color: '#ffe066', maxStacks: 4, desc: 'Atacas un <b>14%</b> más rápido.', apply: (s) => { s.attackSpeed *= 1.14; } },
-  { id: 'botas', name: 'Botas ligeras', icon: '♞', color: '#8fd694', maxStacks: 3, desc: 'Te mueves un <b>8%</b> más rápido.', apply: (s) => { s.moveSpeed *= 1.08; } },
-  { id: 'colmillo', name: 'Colmillo crítico', icon: '✧', color: '#ffd166', maxStacks: 4, desc: 'Ganas <b>+7%</b> de crítico y <b>+15%</b> de daño crítico.', apply: (s) => { s.crit += 0.07; s.critMult += 0.15; } },
-  { id: 'acero', name: 'Acero templado', icon: '◈', color: '#a9b8d4', maxStacks: 4, desc: 'Ganas <b>+10</b> de armadura, reduciendo el daño recibido.', apply: (s) => { s.armor += 10; } },
-  { id: 'alquimista', name: 'Alquimista', icon: '♜', color: '#7ee0a8', maxStacks: 2, desc: 'Llevas <b>+1</b> poción y tus pociones curan un <b>8%</b> más.', apply: (s) => { s.maxPotions += 1; s.potionHeal += 0.08; } },
-  { id: 'iman', name: 'Imán de reliquias', icon: '◎', color: '#b79bff', maxStacks: 2, desc: 'Atraes el botín desde un <b>50%</b> más lejos.', apply: (s) => { s.pickupRadius *= 1.5; } },
+  { id: 'furia', name: 'Battle Fury', icon: '⚔', color: '#ff865c', maxStacks: 5, desc: 'Your damage increases by <b>20%</b>.', apply: (s) => { s.damage *= 1.2; } },
+  { id: 'vitalidad', name: 'Lionheart', icon: '✚', color: '#ef5d6b', maxStacks: 4, desc: 'Gain <b>+28</b> max health and heal instantly.', apply: (s) => { s.maxHp += 28; } },
+  { id: 'sed', name: 'Bloodthirst', icon: '❖', color: '#e06199', maxStacks: 3, desc: 'Leech <b>4%</b> of the damage dealt as health.', apply: (s) => { s.lifesteal += 0.04; } },
+  { id: 'torbellino', name: 'Steel Whirlwind', icon: '✺', color: '#f0b24a', maxStacks: 4, desc: 'Your slash sweeps a <b>wider</b> arc and reaches farther (+0.16 range).', apply: (s) => { s.arc += 0.34; s.range += 0.16; } },
+  { id: 'paso', name: 'Shadow Step', icon: '➤', color: '#70c8ff', maxStacks: 3, desc: 'Dash <b>22%</b> more often and travel <b>+0.5</b> farther.', apply: (s) => { s.dashCooldown *= 0.78; s.dashDistance += 0.5; } },
+  { id: 'reflejos', name: 'Hunter\'s Reflexes', icon: 'ϟ', color: '#ffe066', maxStacks: 4, desc: 'You attack <b>14%</b> faster.', apply: (s) => { s.attackSpeed *= 1.14; } },
+  { id: 'botas', name: 'Light Boots', icon: '♞', color: '#8fd694', maxStacks: 3, desc: 'You move <b>8%</b> faster.', apply: (s) => { s.moveSpeed *= 1.08; } },
+  { id: 'colmillo', name: 'Keen Fang', icon: '✧', color: '#ffd166', maxStacks: 4, desc: 'Gain <b>+7%</b> crit chance and <b>+15%</b> crit damage.', apply: (s) => { s.crit += 0.07; s.critMult += 0.15; } },
+  { id: 'acero', name: 'Tempered Steel', icon: '◈', color: '#a9b8d4', maxStacks: 4, desc: 'Gain <b>+10</b> armor, reducing damage taken.', apply: (s) => { s.armor += 10; } },
+  { id: 'alquimista', name: 'Alchemist', icon: '♜', color: '#7ee0a8', maxStacks: 2, desc: 'You carry <b>+1</b> potion and your potions heal <b>8%</b> more.', apply: (s) => { s.maxPotions += 1; s.potionHeal += 0.08; } },
+  { id: 'iman', name: 'Relic Magnet', icon: '◎', color: '#b79bff', maxStacks: 2, desc: 'You pull loot from <b>50%</b> farther away.', apply: (s) => { s.pickupRadius *= 1.5; } },
 ];
 
 export const UPGRADE_BY_ID = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
@@ -69,24 +69,24 @@ export function rollUpgrades(hero, rng, count = 3) {
 }
 
 // ============================================================
-// Botín
+// Loot
 // ============================================================
 export const RARITIES = {
-  common: { key: 'common', label: 'Común', color: '#cdd2dc', mult: 1.0, extras: 0, weight: 0.62 },
-  magic: { key: 'magic', label: 'Mágico', color: '#70b9ff', mult: 1.48, extras: 1, weight: 0.29 },
-  rare: { key: 'rare', label: 'Raro', color: '#f3c25c', mult: 2.05, extras: 2, weight: 0.09 },
+  common: { key: 'common', label: 'Common', color: '#cdd2dc', mult: 1.0, extras: 0, weight: 0.62 },
+  magic: { key: 'magic', label: 'Magic', color: '#70b9ff', mult: 1.48, extras: 1, weight: 0.29 },
+  rare: { key: 'rare', label: 'Rare', color: '#f3c25c', mult: 2.05, extras: 2, weight: 0.09 },
 };
 
 const BASES = {
-  weapon: ['espada oxidada', 'hoja de acero', 'hacha de guerra', 'maza de hueso', 'alabarda', 'estoque sombrío', 'cuchilla ritual', 'mandoble antiguo'],
-  armor: ['cota de cuero', 'coraza de placas', 'manto andrajoso', 'armadura de malla', 'coraza del alba', 'caparazón de sombra', 'gambesón reforzado'],
-  trinket: ['anillo de cobre', 'amuleto de hueso', 'talismán de ámbar', 'sello arcano', 'reliquia carmesí', 'ojo de la cripta', 'dije de obsidiana'],
+  weapon: ['rusted sword', 'steel blade', 'war axe', 'bone mace', 'halberd', 'shadow rapier', 'ritual cleaver', 'ancient greatsword'],
+  armor: ['leather jerkin', 'plate cuirass', 'tattered cloak', 'chainmail', 'dawn cuirass', 'shadow carapace', 'reinforced gambeson'],
+  trinket: ['copper ring', 'bone amulet', 'amber talisman', 'arcane seal', 'crimson relic', 'eye of the crypt', 'obsidian charm'],
 };
-// Sufijos invariables en género (concuerdan con cualquier arma, armadura o reliquia).
-const MAGIC_SUFFIX = ['de forja antigua', 'con aura umbría', 'de temple arcano', 'de origen olvidado', 'con runas benditas', 'con brillo espectral'];
-const SUFFIX = { weapon: ['del Verdugo', 'de la Cripta', 'del Alba', 'de las Sombras'], armor: ['del Bastión', 'de la Cripta', 'del Alba', 'de las Sombras'], trinket: ['del Verdugo', 'de la Cripta', 'del Alba', 'de las Sombras'] };
+// Suffixes that read naturally after any weapon, armor or relic base name.
+const MAGIC_SUFFIX = ['of ancient forge', 'with a shadowy aura', 'of arcane temper', 'of forgotten origin', 'with blessed runes', 'with a spectral glow'];
+const SUFFIX = { weapon: ['of the Executioner', 'of the Crypt', 'of the Dawn', 'of the Shadows'], armor: ['of the Bastion', 'of the Crypt', 'of the Dawn', 'of the Shadows'], trinket: ['of the Executioner', 'of the Crypt', 'of the Dawn', 'of the Shadows'] };
 const SLOTS = ['weapon', 'armor', 'trinket'];
-export const SLOT_LABEL = { weapon: 'Arma', armor: 'Armadura', trinket: 'Reliquia' };
+export const SLOT_LABEL = { weapon: 'Weapon', armor: 'Armor', trinket: 'Relic' };
 
 const SCORE_W = { damage: 3.3, armor: 2.0, maxHp: 0.5, crit: 230, critMult: 48, attackSpeed: 62, moveSpeed: 38, lifesteal: 260, pickupRadius: 4, potionHeal: 20 };
 
@@ -124,16 +124,16 @@ export function itemStatLine(key, value) {
   const pct = (v) => `${Math.round(v * 100)}%`;
   const signed = (v, suffix = '') => (v >= 0 ? '+' : '') + v + suffix;
   switch (key) {
-    case 'damage': return `Daño ${signed(Math.round(value))}`;
-    case 'armor': return `Armadura ${signed(Math.round(value))}`;
-    case 'maxHp': return `Vida ${signed(Math.round(value))}`;
-    case 'crit': return `Crítico ${signed(Math.round(value * 100))}%`;
-    case 'critMult': return `Daño crít. ${signed(Math.round(value * 100))}%`;
-    case 'attackSpeed': return `Vel. ataque ${signed(Math.round(value * 100))}%`;
-    case 'moveSpeed': return `Vel. movimiento ${signed(Math.round(value * 100))}%`;
-    case 'lifesteal': return `Robo de vida ${pct(value)}`;
-    case 'pickupRadius': return `Recogida ${signed(Math.round(value * 100))}%`;
-    case 'potionHeal': return `Curación ${signed(Math.round(value * 100))}%`;
+    case 'damage': return `Damage ${signed(Math.round(value))}`;
+    case 'armor': return `Armor ${signed(Math.round(value))}`;
+    case 'maxHp': return `Health ${signed(Math.round(value))}`;
+    case 'crit': return `Crit ${signed(Math.round(value * 100))}%`;
+    case 'critMult': return `Crit dmg ${signed(Math.round(value * 100))}%`;
+    case 'attackSpeed': return `Attack speed ${signed(Math.round(value * 100))}%`;
+    case 'moveSpeed': return `Move speed ${signed(Math.round(value * 100))}%`;
+    case 'lifesteal': return `Lifesteal ${pct(value)}`;
+    case 'pickupRadius': return `Pickup ${signed(Math.round(value * 100))}%`;
+    case 'potionHeal': return `Healing ${signed(Math.round(value * 100))}%`;
     default: return `${key} ${signed(value)}`;
   }
 }
@@ -183,7 +183,7 @@ export function generateItem(rng, floorIdx, opts = {}) {
     const p = pool.splice(idx, 1)[0];
     let val = rand(rng, p.min, p.max) * (1 + floorIdx * 0.26) * (0.85 + rarity.mult * 0.12);
     if (p.key === 'crit' || p.key === 'lifesteal' || p.key === 'critMult' || p.key === 'attackSpeed' || p.key === 'moveSpeed') {
-      // Los extras porcentuales no escalan tanto con la planta.
+      // Percentage extras do not scale as much with the floor.
       val = rand(rng, p.min, p.max) * rarity.mult;
     }
     addStat(stats, p.key, val);

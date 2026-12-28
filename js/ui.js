@@ -1,4 +1,4 @@
-// Interfaz DOM: HUD, avisos, banners, pantallas modales y selección de mejoras.
+// DOM interface: HUD, notifications, banners, modal screens and upgrade selection.
 const $ = (id) => document.getElementById(id);
 
 export class UI {
@@ -69,9 +69,9 @@ export class UI {
 
   setMuted(muted) {
     this.el.muteHud.classList.toggle('muted', muted);
-    this.el.muteHud.setAttribute('aria-label', muted ? 'Activar audio' : 'Silenciar audio');
-    this.el.muteHud.title = muted ? 'Activar audio (M)' : 'Silenciar (M)';
-    this.el.muteTitle.textContent = muted ? 'Audio: silenciado' : 'Audio: activado';
+    this.el.muteHud.setAttribute('aria-label', muted ? 'Enable audio' : 'Mute audio');
+    this.el.muteHud.title = muted ? 'Enable audio (M)' : 'Mute (M)';
+    this.el.muteTitle.textContent = muted ? 'Audio: muted' : 'Audio: on';
   }
 
   setHudVisible(v) { this.el.hud.classList.toggle('hidden', !v); }
@@ -84,9 +84,9 @@ export class UI {
     }
   }
 
-  // Fondo de los modales: reduce el último fotograma del canvas a una miniatura desenfocada que
-  // CSS estira a pantalla completa. Hace el papel de `backdrop-filter: blur()` sin tener que
-  // redifuminar el canvas en cada fotograma de las animaciones del modal.
+  // Modal backdrop: shrinks the last canvas frame into a blurred thumbnail that CSS stretches
+  // to fill the screen. It plays the role of `backdrop-filter: blur()` without having to
+  // re-blur the canvas on every frame of the modal animations.
   _captureBackdrop() {
     const src = $('game');
     if (!src || !src.width || !src.height) return;
@@ -125,7 +125,7 @@ export class UI {
   setupForRun(game) {
     this.cache.clear();
     const h = game.hero;
-    this.el.seed.textContent = `SEMILLA ${game.seed}`;
+    this.el.seed.textContent = `SEED ${game.seed}`;
     this.showHud();
     this.hideBoss();
     this.setPrompt(null);
@@ -138,19 +138,19 @@ export class UI {
     this._set('hpT', this.el.hpText, `${Math.ceil(Math.max(0, h.hp))} / ${Math.round(s.maxHp)}`);
     this._set('xpW', this.el.xpFill, Math.min(100, (h.xp / h.xpNext) * 100).toFixed(1) + '%', 'width');
     this._set('xpT', this.el.xpText, `${Math.floor(h.xp)} / ${h.xpNext} XP`);
-    this._set('lvl', this.el.level, `Nv. ${h.level}`);
+    this._set('lvl', this.el.level, `Lv. ${h.level}`);
     this._set('dmg', this.el.dmg, `${Math.round(s.damage)}`);
     this._set('arm', this.el.arm, `${Math.round(s.armor)}`);
     this._set('crit', this.el.crit, `${Math.round(s.crit * 100)}%`);
     this._set('aspd', this.el.aspd, `${s.attackSpeed.toFixed(1)}/s`);
-    this._set('floorL', this.el.floorLabel, `PLANTA ${cfg.roman} · ${cfg.num}/3`);
+    this._set('floorL', this.el.floorLabel, `FLOOR ${cfg.roman} · ${cfg.num}/3`);
     this._set('floorN', this.el.floorName, cfg.name);
     this._set('coins', this.el.coins, `${h.coins}`);
     this._set('potions', this.el.potions, `${h.potions}/${s.maxPotions}`);
-    this._set('seed', this.el.seed, `SEMILLA ${game.seed}`);
+    this._set('seed', this.el.seed, `SEED ${game.seed}`);
     this._set('obj', this.el.objective, game.objective || '');
 
-    // Ranuras y cooldowns.
+    // Slots and cooldowns.
     const dashR = s.dashCooldown > 0 ? Math.max(0, Math.min(1, h.dashCd / s.dashCooldown)) : 0;
     this._set('cdDash', this.el.cdDash, `scaleY(${dashR.toFixed(3)})`, 'transform');
     this._set('cdDashT', this.el.cdDashText, h.dashCd > 0.05 ? h.dashCd.toFixed(1) : '');
@@ -162,14 +162,14 @@ export class UI {
     this._class('potEmpty', this.el.slotPotion, 'empty', h.potions <= 0);
     this._class('dashReady', this.el.slotDash, 'ready-flash', !!(game.flags && game.flags.dashReadyFlash > 0));
 
-    // Barra del jefe.
+    // Boss bar.
     const boss = game.boss;
     const showBoss = !!(boss && boss.alive && boss.alerted && boss.state !== 'dead' && game.state !== 'menu');
     this._class('bossVis', this.el.bossBar, 'hidden', !showBoss);
     if (showBoss) {
       this._set('bossW', this.el.bossFill, Math.max(0, (boss.hp / boss.maxHp) * 100).toFixed(1) + '%', 'width');
-      this._set('bossName', this.el.bossName, boss.enraged ? 'Morgrath — ¡ENFURECIDO!' : boss.name);
-      this._set('bossPhase', this.el.bossPhase, boss.enraged ? 'Furia final' : boss.phaseLabel);
+      this._set('bossName', this.el.bossName, boss.enraged ? 'Morgrath — ENRAGED!' : boss.name);
+      this._set('bossPhase', this.el.bossPhase, boss.enraged ? 'Final Fury' : boss.phaseLabel);
     }
   }
 
@@ -181,7 +181,7 @@ export class UI {
     setTimeout(() => el.classList.remove('ready-flash'), 340);
   }
 
-  // ---------- Avisos ----------
+  // ---------- Notifications ----------
   toast(html, type = 'info', duration = 3200) {
     if (!this.el.toasts) return;
     while (this.el.toasts.children.length >= 4) this.el.toasts.firstElementChild.remove();
@@ -211,7 +211,7 @@ export class UI {
     else this.el.prompt.classList.add('hidden');
   }
 
-  // ---------- Pantallas ----------
+  // ---------- Screens ----------
   _stats(el, items) {
     el.innerHTML = items.map(it => `<div class="stat-box ${it.cls || ''}"><span class="stat-label">${it.label}</span><span class="stat-value">${it.value}</span></div>`).join('');
   }
@@ -222,7 +222,7 @@ export class UI {
   }
 
   showLevelUp(level, choices, hero) {
-    this.el.levelupTitle.textContent = `Nivel ${level}: elige una bendición`;
+    this.el.levelupTitle.textContent = `Level ${level}: choose a blessing`;
     this.el.upgradeCards.innerHTML = choices.map((u, i) => {
       const cur = hero.upgrades[u.id] || 0;
       let pips = '';
@@ -231,7 +231,7 @@ export class UI {
         <div class="upgrade-top"><span class="upgrade-icon">${u.icon}</span><span class="upgrade-key">${i + 1}</span></div>
         <div class="upgrade-name">${u.name}</div>
         <div class="upgrade-desc">${u.desc}</div>
-        <div class="upgrade-stacks"><span>Rango</span>${pips}<span>${cur}/${u.maxStacks}</span></div>
+        <div class="upgrade-stacks"><span>Rank</span>${pips}<span>${cur}/${u.maxStacks}</span></div>
       </button>`;
     }).join('');
     this.showScreen('levelup');

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Prueba de humo completa de Cripta de las Sombras.
+"""Full smoke test for Crypt of Shadows.
 
-Recorre una partida real con entradas de teclado y ratón (CDP) y comprueba:
-carga sin errores, título, inicio, movimiento WASD/flechas, esquiva, combate con
-clic real, botín, poción, cofre, pausa, silencio, descenso de planta con E,
-alerta y patrones del jefe, furia final, victoria, derrota y botones modales.
+Plays through a real run with keyboard and mouse input (CDP) and checks:
+error-free loading, title, start, WASD/arrow movement, dash, combat with a real
+click, loot, potion, chest, pause, mute, floor descent with E,
+boss alert and patterns, final fury, victory, defeat and modal buttons.
 
-Uso:
-    python3 tools/tests/smoke.py                 # arranca su propio servidor y Chrome headless
-    python3 tools/tests/smoke.py --no-shots      # sin capturas
+Usage:
+    python3 tools/tests/smoke.py                 # starts its own server and headless Chrome
+    python3 tools/tests/smoke.py --no-shots      # no screenshots
     python3 tools/tests/smoke.py --url http://127.0.0.1:8000/index.html --cdp-port 9222
 
-Requisitos: python3, el paquete `websockets` y Chrome/Chromium (variable CHROME
-para indicar un binario concreto). Sale con código 0 si todo pasa.
+Requirements: python3, the `websockets` package and Chrome/Chromium (CHROME
+variable to point to a specific binary). Exits with code 0 if everything passes.
 """
 import argparse
 import asyncio
@@ -40,7 +40,7 @@ class Smoke:
     def check(self, name, ok, detail=''):
         ok = bool(ok)
         self.results.append((ok, name, detail))
-        mark = 'OK   ' if ok else 'FALLO'
+        mark = 'OK   ' if ok else 'FAIL'
         extra = f' — {detail}' if detail not in ('', None) else ''
         print(f'  [{mark}] {name}{extra}', flush=True)
         return ok
@@ -65,13 +65,13 @@ class Smoke:
                    visible: cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0 };
         })()""" % el_id)
         if not r or not r['visible']:
-            raise AssertionError(f'El elemento #{el_id} no es visible: {r}')
+            raise AssertionError(f'Element #{el_id} is not visible: {r}')
         await self.c.click(r['x'], r['y'])
         return r
 
 
 async def visible(s, el_id):
-    """True si el elemento existe y se ve (display/visibility y tamaño)."""
+    """True if the element exists and is visible (display/visibility and size)."""
     return await s.c.eval("""(() => {
       const el = document.getElementById('%s');
       if (!el) return false;
@@ -82,7 +82,7 @@ async def visible(s, el_id):
 
 
 async def settle_levelups(c, max_rounds=4):
-    """Si se abre el modal de subida de nivel, elige la primera bendición con la tecla 1."""
+    """If the level-up modal opens, picks the first blessing with the 1 key."""
     picks = []
     for _ in range(max_rounds):
         await asyncio.sleep(0.5)
@@ -98,14 +98,14 @@ async def settle_levelups(c, max_rounds=4):
     return picks, await c.eval("window.__game.state")
 
 
-# ------------------------------------------------------------------ pasos
+# -------------------------------------------------------------------- steps
 
 async def step_load_title(s):
     c = s.c
     await c.navigate(s.url, wait=0.3)
-    await c.wait_for("window.__game && window.__game.state === 'menu'", timeout=12, desc='título cargado')
+    await c.wait_for("window.__game && window.__game.state === 'menu'", timeout=12, desc='title loaded')
     await asyncio.sleep(0.9)
-    # Normaliza el silencio guardado de ejecuciones anteriores para poder probar la tecla M.
+    # Normalise the saved mute state from previous runs so the M key can be tested.
     await c.eval("(() => { const g = window.__game; if (g.audio.muted) g.toggleMute(); return 1; })()")
     info = await c.eval("""(() => {
       const g = window.__game;
@@ -120,19 +120,19 @@ async def step_load_title(s):
         title: (document.querySelector('#screen-title h1') || {}).innerText || '',
       };
     })()""")
-    s.check('Carga: estado menú', info['state'] == 'menu')
-    s.check('Carga: módulos locales sin errores HTTP', len(info['resources']) >= 15 and not info['failed'],
-            f"{len(info['resources'])} recursos" + (f", fallos: {info['failed']}" if info['failed'] else ''))
-    s.check('Título visible con semilla por defecto', info['playVisible'] and 'CRIPTA' in info['title'].upper() and info['seed'] == SEED,
-            f"semilla {info['seed']}")
-    s.check('HUD oculto en el título', info['hudHidden'])
+    s.check('Load: menu state', info['state'] == 'menu')
+    s.check('Load: local modules with no HTTP errors', len(info['resources']) >= 15 and not info['failed'],
+            f"{len(info['resources'])} resources" + (f", failures: {info['failed']}" if info['failed'] else ''))
+    s.check('Title visible with default seed', info['playVisible'] and 'CRYPT' in info['title'].upper() and info['seed'] == SEED,
+            f"seed {info['seed']}")
+    s.check('HUD hidden on the title screen', info['hudHidden'])
     await s.shot('01-title')
 
 
 async def step_start(s):
     c = s.c
     await s.click_el('btn-play')
-    await c.wait_for("window.__game.state === 'playing'", timeout=6, desc='partida iniciada')
+    await c.wait_for("window.__game.state === 'playing'", timeout=6, desc='run started')
     try:
         await c.wait_for("window.__game.audio.ctx && window.__game.audio.ctx.state === 'running'", timeout=2.5)
     except TimeoutError:
@@ -145,13 +145,13 @@ async def step_start(s):
                titleHidden: document.getElementById('screen-title').classList.contains('hidden'),
                ctx: g.audio.ctx ? g.audio.ctx.state : null, scene: g.audio.scene, muted: g.audio.muted };
     })()""")
-    s.check('Inicio con clic real: estado jugando', info['state'] == 'playing')
-    s.check('Semilla y planta inicial', info['seed'] == SEED and info['floor'] == 0, f"{info['seed']} / planta {info['floor'] + 1}")
-    s.check('Enemigos generados y héroe con vida completa', info['enemies'] >= 8 and info['hp'] == info['maxHp'],
-            f"{info['enemies']} enemigos, {info['hp']:.0f} PV")
-    s.check('HUD visible y título oculto', not info['hudHidden'] and info['titleHidden'])
-    s.check('Audio activado tras el primer clic', info['ctx'] == 'running' and info['scene'] == 'explore' and not info['muted'],
-            f"AudioContext: {info['ctx']}, escena: {info['scene']}")
+    s.check('Start with a real click: playing state', info['state'] == 'playing')
+    s.check('Seed and starting floor', info['seed'] == SEED and info['floor'] == 0, f"{info['seed']} / floor {info['floor'] + 1}")
+    s.check('Enemies generated and hero at full health', info['enemies'] >= 8 and info['hp'] == info['maxHp'],
+            f"{info['enemies']} enemies, {info['hp']:.0f} HP")
+    s.check('HUD visible and title hidden', not info['hudHidden'] and info['titleHidden'])
+    s.check('Audio enabled after the first click', info['ctx'] == 'running' and info['scene'] == 'explore' and not info['muted'],
+            f"AudioContext: {info['ctx']}, scene: {info['scene']}")
     await asyncio.sleep(0.6)
     await s.shot('02-play')
 
@@ -169,15 +169,15 @@ async def step_movement(s):
         return p1[0] - p0[0], p1[1] - p0[1]
 
     dx, dy = await leg('KeyW', 'w')
-    s.check('Movimiento W (arriba-izquierda en pantalla)', dx < -0.3 and dy < -0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
+    s.check('W movement (up-left on screen)', dx < -0.3 and dy < -0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
     dx, dy = await leg('KeyS', 's')
-    s.check('Movimiento S (abajo-derecha en pantalla)', dx > 0.3 and dy > 0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
+    s.check('S movement (down-right on screen)', dx > 0.3 and dy > 0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
     dx, dy = await leg('KeyA', 'a')
-    s.check('Movimiento A (abajo-izquierda en pantalla)', dx < -0.3 and dy > 0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
+    s.check('A movement (down-left on screen)', dx < -0.3 and dy > 0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
     dx, dy = await leg('KeyD', 'd')
-    s.check('Movimiento D (arriba-derecha en pantalla)', dx > 0.3 and dy < -0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
+    s.check('D movement (up-right on screen)', dx > 0.3 and dy < -0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
     dx, dy = await leg('ArrowRight', 'ArrowRight')
-    s.check('Movimiento con flechas (→)', dx > 0.3 and dy < -0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
+    s.check('Arrow-key movement (→)', dx > 0.3 and dy < -0.3, f"Δ=({dx:+.2f}, {dy:+.2f})")
 
 
 async def step_dash(s):
@@ -196,14 +196,14 @@ async def step_dash(s):
     await asyncio.sleep(0.05)
     p1 = await c.eval("[window.__game.hero.x, window.__game.hero.y]")
     dist = ((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2) ** 0.5
-    s.check('Esquiva (Espacio): desplazamiento e invulnerabilidad', dist > 1.4 and d['invuln'] > 0.1 and d['dashCd'] > 1.0,
-            f"recorrido {dist:.2f} casillas, invulnerable {d['invuln']} s, recarga {d['dashCd']} s")
+    s.check('Dash (Space): displacement and invulnerability', dist > 1.4 and d['invuln'] > 0.1 and d['dashCd'] > 1.0,
+            f"travelled {dist:.2f} tiles, invulnerable {d['invuln']} s, cooldown {d['dashCd']} s")
     await c.eval("(() => { window.__game.hero.invuln = 1e9; return 1; })()")
 
 
 async def step_combat(s):
     c = s.c
-    # Vuelve al centro de la sala de aparición (lejos de muros tras la esquiva) y deja que la cámara se asiente.
+    # Return to the centre of the spawn room (away from walls after the dash) and let the camera settle.
     await c.eval("""(() => { const g = window.__game, h = g.hero, sp = g.dungeon.spawn;
       h.x = sp.x; h.y = sp.y; h.invuln = 1e9; h.attackCd = 0; h.swingT = 0; return 1; })()""")
     await asyncio.sleep(0.9)
@@ -217,7 +217,7 @@ async def step_combat(s):
           const g = window.__game, h = g.hero, d = g.dungeon;
           const e = window.__tgt || (window.__tgt = g.enemies.find(en => en.alive));
           if (!e || !e.alive) return { dead: true };
-          // Busca un hueco de suelo libre y con línea de visión alrededor del héroe.
+          // Look for a free floor spot with line of sight around the hero.
           const offs = [[1.1, 0.1], [0.78, 0.78], [0.1, 1.1], [-0.78, 0.78], [-1.1, -0.1], [-0.78, -0.78], [-0.1, -1.1], [0.78, -0.78]];
           let spot = null;
           for (const [ox, oy] of offs) {
@@ -225,7 +225,7 @@ async def step_combat(s):
             const tx = Math.floor(ex), ty = Math.floor(ey), mx = Math.floor((ex + h.x) / 2), my = Math.floor((ey + h.y) / 2);
             if (d.tiles[ty * d.width + tx] === 1 && d.tiles[my * d.width + mx] === 1 && !g.blocked(ex, ey, e.radius)) { spot = [ex, ey]; break; }
           }
-          if (!spot) return { dead: false, error: 'sin hueco libre junto al héroe' };
+          if (!spot) return { dead: false, error: 'no free spot next to the hero' };
           e.x = spot[0]; e.y = spot[1]; e.kx = 0; e.ky = 0;
           e.roomId = 0; e.alerted = true; e.state = 'chase'; e.attackCd = 99; e.speed = 0;
           e.hp = Math.min(e.hp, 20); e.maxHp = 20;
@@ -254,12 +254,12 @@ async def step_combat(s):
       return { kills: h.kills, xp: h.xp, level: h.level, drops: g.pickups.length, coins: h.coins, potions: h.potions,
                items: Object.values(h.equipment).filter(Boolean).length, target: window.__tgt ? window.__tgt.type : null }; })()""")
     target = (info or {}).get('type', after['target'])
-    s.check('Combate con clic real: enemigo abatido', hit and after['kills'] > kills0, f"objetivo {target}, bajas {after['kills']}")
+    s.check('Combat with a real click: enemy slain', hit and after['kills'] > kills0, f"target {target}, kills {after['kills']}")
     looted = after['coins'] > pre['coins'] or after['potions'] > pre['potions'] or after['items'] > pre['items'] or after['drops'] > pre['drops']
-    s.check('Recompensa: XP y botín', (after['xp'] > 0 or after['level'] > pre['level']) and looted,
-            f"XP {after['xp']:.0f}, nivel {after['level']}, monedas {pre['coins']} → {after['coins']}, {after['drops']} objetos en el suelo")
+    s.check('Reward: XP and loot', (after['xp'] > 0 or after['level'] > pre['level']) and looted,
+            f"XP {after['xp']:.0f}, level {after['level']}, coins {pre['coins']} → {after['coins']}, {after['drops']} items on the ground")
     await s.shot('03-combat')
-    # Recoger el botín restante llevándolo junto al héroe (imán de recogida).
+    # Collect the remaining loot by moving it next to the hero (pickup magnet).
     await c.eval("""(() => { const g = window.__game, h = g.hero;
       for (const p of g.pickups) { p.x = h.x + (Math.random() - 0.5) * 0.25; p.y = h.y + (Math.random() - 0.5) * 0.25; p.age = 2; p.vz = 0; }
       return g.pickups.length; })()""")
@@ -267,8 +267,8 @@ async def step_combat(s):
     got = await c.eval("""(() => { const g = window.__game, h = g.hero;
       return { coins: h.coins, potions: h.potions, left: g.pickups.length, items: Object.values(h.equipment).filter(Boolean).length }; })()""")
     collected = got['coins'] > pre['coins'] or got['potions'] > pre['potions'] or got['items'] > pre['items']
-    s.check('Recogida de botín (monedas y objetos)', collected and got['left'] == 0,
-            f"monedas {pre['coins']} → {got['coins']}, objetos equipados {got['items']} (antes {pre['items']}), quedan {got['left']} en el suelo")
+    s.check('Loot pickup (coins and items)', collected and got['left'] == 0,
+            f"coins {pre['coins']} → {got['coins']}, equipped items {got['items']} (before {pre['items']}), {got['left']} left on the ground")
 
 
 async def step_potion(s):
@@ -279,7 +279,7 @@ async def step_potion(s):
     await c.key_up('KeyQ', 'q')
     await asyncio.sleep(0.3)
     p = await c.eval("(() => { const h = window.__game.hero; return { hp: +h.hp.toFixed(1), potions: h.potions }; })()")
-    s.check('Poción con Q: cura y consume una carga', p['hp'] > 40 and p['potions'] == 1, f"vida 40 → {p['hp']:.0f}, pociones {p['potions']}")
+    s.check('Potion with Q: heals and consumes a charge', p['hp'] > 40 and p['potions'] == 1, f"health 40 → {p['hp']:.0f}, potions {p['potions']}")
 
 
 async def step_chest(s):
@@ -287,11 +287,11 @@ async def step_chest(s):
     await c.eval("""(() => { const g = window.__game, h = g.hero, ch = g.dungeon.chests[0];
       h.x = ch.x + 0.6; h.y = ch.y + 0.3; h.invuln = 1e9; return 1; })()""")
     try:
-        await c.wait_for("document.getElementById('prompt-text').textContent === 'Abrir cofre'", timeout=2.5)
+        await c.wait_for("document.getElementById('prompt-text').textContent === 'Open chest'", timeout=2.5)
         prompt = True
     except TimeoutError:
         prompt = False
-    s.check('Cerca de un cofre aparece el aviso «Abrir cofre»', prompt)
+    s.check('Near a chest the «Open chest» prompt appears', prompt)
     await asyncio.sleep(0.3)
     before = await c.eval("""(() => { const g = window.__game, h = g.hero;
       return { coins: h.coins, potions: h.potions, items: Object.values(h.equipment).filter(Boolean).length, pickups: g.pickups.length }; })()""")
@@ -301,14 +301,14 @@ async def step_chest(s):
     await asyncio.sleep(0.35)
     dropped = await c.eval("window.__game.pickups.length")
     await s.shot('04-chest')
-    await asyncio.sleep(0.6)  # deja que el imán recoja lo que corresponda
+    await asyncio.sleep(0.6)  # let the magnet pick up whatever applies
     info = await c.eval("""(() => { const g = window.__game, ch = g.dungeon.chests[0], h = g.hero;
       return { opened: ch.opened, chests: g.runStats.chests, item: g.pickups.some(p => p.kind === 'item') || Object.values(h.equipment).some(Boolean),
                pickups: g.pickups.length, dropped: %d, coins: h.coins, potions: h.potions,
                toasts: document.querySelectorAll('#toasts .toast').length }; })()""" % dropped)
     gained = info['pickups'] > 0 or info['dropped'] > 0 or info['coins'] > before['coins'] or info['potions'] > before['potions']
-    s.check('Cofre abierto con E: objeto garantizado y monedas', info['opened'] and info['chests'] == 1 and info['item'] and gained,
-            f"{max(info['dropped'], info['pickups'])} objetos soltados, monedas {before['coins']} → {info['coins']}, objeto: {info['item']}")
+    s.check('Chest opened with E: guaranteed item and coins', info['opened'] and info['chests'] == 1 and info['item'] and gained,
+            f"{max(info['dropped'], info['pickups'])} items dropped, coins {before['coins']} → {info['coins']}, item: {info['item']}")
 
 
 async def step_pause_mute(s):
@@ -320,7 +320,7 @@ async def step_pause_mute(s):
     await c.key('Escape', 'Escape')
     await asyncio.sleep(0.35)
     resumed = await c.eval("window.__game.state")
-    s.check('Pausa y reanudación con Escape', paused == 'paused' and pause_visible and resumed == 'playing', f"{paused} → {resumed}")
+    s.check('Pause and resume with Escape', paused == 'paused' and pause_visible and resumed == 'playing', f"{paused} → {resumed}")
 
     await c.key_down('KeyM', 'm')
     await asyncio.sleep(0.05)
@@ -332,11 +332,11 @@ async def step_pause_mute(s):
     await c.key_up('KeyM', 'm')
     await asyncio.sleep(0.2)
     m2 = await c.eval("(() => ({ muted: window.__game.audio.muted, cls: document.getElementById('btn-mute').className }))()")
-    s.check('Silenciar / reactivar audio con M', m1['muted'] and 'muted' in m1['cls'] and not m2['muted'], f"{m1['muted']} → {m2['muted']}")
+    s.check('Mute / unmute audio with M', m1['muted'] and 'muted' in m1['cls'] and not m2['muted'], f"{m1['muted']} → {m2['muted']}")
 
 
 async def descend(s, floor):
-    """Limpia la sala de escaleras de la planta `floor` y desciende con la tecla E real."""
+    """Clears the stairs room on floor `floor` and descends with a real E key."""
     c = s.c
     info = await c.eval("""(() => {
       const g = window.__game, d = g.dungeon, h = g.hero, st = d.stairs, room = d.rooms[st.roomId];
@@ -355,32 +355,32 @@ async def descend(s, floor):
                already: !!room.cleared };
     })()""")
     await asyncio.sleep(0.8)
-    # Limpia la sala (acelera el combate saltando el daño, pero usa la muerte real del juego).
+    # Clear the room (speeds up combat by skipping damage, but uses the game's real death path).
     await c.eval("""(() => { const g = window.__game, d = g.dungeon, room = d.rooms[d.stairs.roomId];
       for (const e of g.enemies) { if (e.alive && e.roomId === room.id) { e.hp = 0; g.hitEnemy(e, 1, 0); } }
       return 1; })()""")
     picks, state = await settle_levelups(c)
     if picks:
-        s.check(f'Planta {floor + 1}: subida de nivel resuelta con la tecla 1', state == 'playing', f"mejora: {picks[0]}")
+        s.check(f'Floor {floor + 1}: level-up resolved with the 1 key', state == 'playing', f"upgrade: {picks[0]}")
     try:
         await c.wait_for("window.__game.dungeon.stairs.active === true", timeout=3)
         active = True
     except TimeoutError:
         active = False
-    s.check(f'Planta {floor + 1}: escaleras activadas al limpiar la sala', active, f"{info['enemies']} enemigos en la sala")
+    s.check(f'Floor {floor + 1}: stairs activated after clearing the room', active, f"{info['enemies']} enemies in the room")
     await c.eval("""(() => { const g = window.__game, h = g.hero, st = g.dungeon.stairs;
       h.x = st.x + 0.9; h.y = st.y + 0.2; h.invuln = 1e9; return 1; })()""")
     await asyncio.sleep(0.35)
     prompt = await c.eval("document.getElementById('prompt-text').textContent")
-    s.check(f'Planta {floor + 1}: aviso de descenso', prompt.startswith('Descender a la planta'), prompt)
+    s.check(f'Floor {floor + 1}: descent prompt', prompt.startswith('Descend to Floor'), prompt)
     await c.key_down('KeyE', 'e')
     await asyncio.sleep(0.05)
     await c.key_up('KeyE', 'e')
     await asyncio.sleep(0.25)
     trans = await c.eval("(() => ({ state: window.__game.state, phase: window.__game.transition && window.__game.transition.phase }))()")
-    s.check(f'Planta {floor + 1}: E inicia la transición', trans['state'] == 'transition', f"fase {trans['phase']}")
+    s.check(f'Floor {floor + 1}: E starts the transition', trans['state'] == 'transition', f"phase {trans['phase']}")
     await c.wait_for("(() => { const g = window.__game; return g.state === 'playing' && g.floorIdx === %d; })()" % (floor + 1),
-                     timeout=8, desc=f'llegada a la planta {floor + 2}')
+                     timeout=8, desc=f'arrival on floor {floor + 2}')
     await asyncio.sleep(0.3)
     return await c.eval("""(() => { const g = window.__game, d = g.dungeon, h = g.hero;
       return { floor: g.floorIdx, label: document.getElementById('hud-floor-label').textContent,
@@ -391,13 +391,13 @@ async def descend(s, floor):
 
 async def step_descent(s):
     a = await descend(s, 0)
-    s.check('Llegada a la planta II (Las Galerías Ahogadas)', a['floor'] == 1 and a['label'].startswith('PLANTA II') and a['name'] == 'Las Galerías Ahogadas' and a['enemies'] >= 8 and not a['boss'],
-            f"{a['label']} · {a['name']}, {a['enemies']} enemigos")
+    s.check('Arrival on floor II (The Drowned Galleries)', a['floor'] == 1 and a['label'].startswith('FLOOR II') and a['name'] == 'The Drowned Galleries' and a['enemies'] >= 8 and not a['boss'],
+            f"{a['label']} · {a['name']}, {a['enemies']} enemies")
     await asyncio.sleep(0.5)
     await s.shot('05-floor2')
     b = await descend(s, 1)
-    s.check('Llegada a la planta III (El Trono de Huesos) con jefe', b['floor'] == 2 and b['label'].startswith('PLANTA III') and b['name'] == 'El Trono de Huesos' and b['boss'] and b['stairsKind'] == 'portal' and 'Morgrath' in b['objective'],
-            f"{b['label']} · {b['name']}, {b['enemies']} enemigos, jefe: {b['boss']}")
+    s.check('Arrival on floor III (The Throne of Bones) with boss', b['floor'] == 2 and b['label'].startswith('FLOOR III') and b['name'] == 'The Throne of Bones' and b['boss'] and b['stairsKind'] == 'portal' and 'Morgrath' in b['objective'],
+            f"{b['label']} · {b['name']}, {b['enemies']} enemies, boss: {b['boss']}")
 
 
 async def step_boss(s):
@@ -417,17 +417,17 @@ async def step_boss(s):
       h.x = px; h.y = py;
       return 1;
     })()""")
-    await c.wait_for("window.__game.boss && window.__game.boss.alerted === true", timeout=5, desc='alerta del jefe')
+    await c.wait_for("window.__game.boss && window.__game.boss.alerted === true", timeout=5, desc='boss alert')
     await asyncio.sleep(0.5)
     alert = await c.eval("""(() => { const g = window.__game, b = g.boss, el = document.getElementById('boss-bar');
       const r = el.getBoundingClientRect();
       return { alerted: b.alerted, hp: b.hp, maxHp: b.maxHp, scene: g.audio.scene, barVisible: !el.classList.contains('hidden') && r.width > 0,
                name: document.getElementById('boss-name').textContent, objective: g.objective }; })()""")
-    s.check('Jefe: alerta al entrar en la sala, barra de vida y música de jefe',
+    s.check('Boss: alert on entering the room, health bar and boss music',
             alert['alerted'] and alert['barVisible'] and alert['scene'] == 'boss' and 'Morgrath' in alert['objective'] and 'Morgrath' in alert['name'],
-            f"{alert['name']} ({alert['hp']}/{alert['maxHp']} PV)")
+            f"{alert['name']} ({alert['hp']}/{alert['maxHp']} HP)")
 
-    # Observa patrones de ataque reales (abanico, tajo o invocación).
+    # Observe real attack patterns (fan, cleave or summon).
     kinds = []
     shot_taken = False
     deadline = time.monotonic() + 14
@@ -444,37 +444,37 @@ async def step_boss(s):
             if len(kinds) >= 2:
                 break
         await asyncio.sleep(0.06)
-    s.check('Jefe: ejecuta al menos 2 patrones de ataque distintos', len(kinds) >= 2, ', '.join(kinds) or 'ninguno')
+    s.check('Boss: executes at least 2 different attack patterns', len(kinds) >= 2, ', '.join(kinds) or 'none')
 
-    # Furia final por debajo del 35 % de vida.
+    # Final Fury below 35 % health.
     await c.eval("(() => { const b = window.__game.boss; b.hp = Math.max(1, Math.floor(b.maxHp * 0.25)); return b.hp; })()")
     try:
         await c.wait_for("window.__game.boss.enraged === true", timeout=5)
         enraged = True
     except TimeoutError:
         enraged = False
-    s.check('Jefe: se enfurece por debajo del 35 % de vida', enraged and await c.eval("window.__game.boss.enraged === true"))
+    s.check('Boss: enrages below 35 % health', enraged and await c.eval("window.__game.boss.enraged === true"))
     await asyncio.sleep(0.4)
 
-    # Muerte del jefe y prioridad de la victoria sobre la subida de nivel.
+    # Boss death and victory taking priority over the level-up.
     t_kill = time.monotonic()
     kill = await c.eval("""(() => { const g = window.__game, b = g.boss;
       b.hp = 1; g.hitEnemy(b, 1, 0);
       return { alive: b.alive, victoryT: +g.victoryT.toFixed(2), state: g.state,
                othersAlive: g.enemies.filter(e => e !== b && e.alive).length, projectiles: g.projectiles.length }; })()""")
-    await c.wait_for("window.__game.state === 'victory'", timeout=7, desc='pantalla de victoria')
+    await c.wait_for("window.__game.state === 'victory'", timeout=7, desc='victory screen')
     elapsed = time.monotonic() - t_kill
-    s.check('Jefe: los secuaces y proyectiles desaparecen al morir', not kill['alive'] and kill['othersAlive'] == 0 and kill['projectiles'] == 0 and kill['victoryT'] > 2.0,
-            f"victoryT inicial {kill['victoryT']} s")
-    s.check('Victoria tras la cuenta atrás (sin quedar atrapada en subidas de nivel)', 1.8 < elapsed < 6.5, f"{elapsed:.2f} s reales")
+    s.check('Boss: minions and projectiles vanish on death', not kill['alive'] and kill['othersAlive'] == 0 and kill['projectiles'] == 0 and kill['victoryT'] > 2.0,
+            f"initial victoryT {kill['victoryT']} s")
+    s.check('Victory after the countdown (not stuck in level-ups)', 1.8 < elapsed < 6.5, f"{elapsed:.2f} s real")
     await asyncio.sleep(0.6)
     vic = await c.eval("""(() => { const el = document.getElementById('screen-victory');
       return { visible: !el.classList.contains('hidden') && el.getBoundingClientRect().width > 0,
                state: window.__game.state,
                stats: document.getElementById('victory-stats').innerText.replace(/\\n+/g, ' | '),
                loot: document.getElementById('victory-loot').innerText.replace(/\\n+/g, ' | ') }; })()""")
-    s.check('Pantalla de victoria con estadísticas y resumen de botín',
-            vic['visible'] and vic['state'] == 'victory' and 'TIEMPO' in vic['stats'] and 'SEMILLA' in vic['stats'] and 'Equipo final' in vic['loot'],
+    s.check('Victory screen with stats and loot summary',
+            vic['visible'] and vic['state'] == 'victory' and 'TIME' in vic['stats'] and 'SEED' in vic['stats'] and 'Final gear' in vic['loot'],
             vic['stats'][:70] + '…')
     await s.shot('07-victory')
     return vic
@@ -482,90 +482,90 @@ async def step_boss(s):
 
 async def step_end_screens(s):
     c = s.c
-    # --- Victoria → «Descender de nuevo»
+    # --- Victory → «Descend again»
     seed_before = await c.eval("window.__game.seed")
     await s.click_el('btn-again')
-    await c.wait_for("window.__game.state === 'playing' && window.__game.floorIdx === 0", timeout=5, desc='nueva partida tras victoria')
+    await c.wait_for("window.__game.state === 'playing' && window.__game.floorIdx === 0", timeout=5, desc='new run after victory')
     await asyncio.sleep(0.3)
     again = await c.eval("""(() => { const g = window.__game, h = g.hero;
       return { seed: g.seed, hp: h.hp, maxHp: h.stats.maxHp, kills: h.kills, victoryHidden: document.getElementById('screen-victory').classList.contains('hidden') }; })()""")
-    s.check('Botón «Descender de nuevo»: nueva partida con otra semilla', again['seed'] != seed_before and again['kills'] == 0 and again['hp'] == again['maxHp'] and again['victoryHidden'],
+    s.check('«Descend again» button: new run with another seed', again['seed'] != seed_before and again['kills'] == 0 and again['hp'] == again['maxHp'] and again['victoryHidden'],
             f"{seed_before} → {again['seed']}")
 
-    # --- Pausa con botón del HUD → «Volver al título»
+    # --- Pause with the HUD button → «Return to title»
     await s.click_el('btn-pause')
-    await c.wait_for("window.__game.state === 'paused'", timeout=3, desc='pausa con botón del HUD')
+    await c.wait_for("window.__game.state === 'paused'", timeout=3, desc='pause with the HUD button')
     await asyncio.sleep(0.3)
     await s.click_el('btn-pause-menu')
-    await c.wait_for("window.__game.state === 'menu'", timeout=4, desc='vuelta al título desde pausa')
+    await c.wait_for("window.__game.state === 'menu'", timeout=4, desc='return to title from pause')
     await asyncio.sleep(0.6)
     menu = await c.eval("""(() => ({ titleVisible: !document.getElementById('screen-title').classList.contains('hidden'),
       hudHidden: document.getElementById('hud').classList.contains('hidden'),
       pauseHidden: document.getElementById('screen-pause').classList.contains('hidden'),
       playW: document.getElementById('btn-play').getBoundingClientRect().width }))()""")
-    s.check('Pausa → «Volver al título»: título visible y HUD oculto', menu['titleVisible'] and menu['hudHidden'] and menu['pauseHidden'] and menu['playW'] > 0)
+    s.check('Pause → «Return to title»: title visible and HUD hidden', menu['titleVisible'] and menu['hudHidden'] and menu['pauseHidden'] and menu['playW'] > 0)
 
-    # --- Derrota → «Reintentar» → Derrota → «Volver al título»
+    # --- Defeat → «Retry» → Defeat → «Return to title»
     await s.click_el('btn-play')
-    await c.wait_for("window.__game.state === 'playing'", timeout=5, desc='partida tras volver al título')
+    await c.wait_for("window.__game.state === 'playing'", timeout=5, desc='run after returning to title')
     await asyncio.sleep(0.4)
     await c.eval("""(() => { const g = window.__game, h = g.hero; h.invuln = 0; h.dashInvuln = 0; g.damageHero(99999, h.x + 1, h.y); return 1; })()""")
-    await c.wait_for("window.__game.state === 'dead'", timeout=3, desc='pantalla de derrota')
+    await c.wait_for("window.__game.state === 'dead'", timeout=3, desc='defeat screen')
     await asyncio.sleep(0.5)
     defeat = await c.eval("""(() => ({ visible: !document.getElementById('screen-defeat').classList.contains('hidden'),
       text: document.getElementById('defeat-text').textContent,
       stats: document.getElementById('defeat-stats').innerText.replace(/\\n+/g, ' | ') }))()""")
-    s.check('Pantalla de derrota con texto y estadísticas', defeat['visible'] and len(defeat['text']) > 20 and 'SEMILLA' in defeat['stats'], defeat['text'][:60] + '…')
+    s.check('Defeat screen with text and stats', defeat['visible'] and len(defeat['text']) > 20 and 'SEED' in defeat['stats'], defeat['text'][:60] + '…')
     await s.shot('08-defeat')
     await s.click_el('btn-retry')
-    await c.wait_for("window.__game.state === 'playing' && window.__game.floorIdx === 0", timeout=5, desc='reintento')
+    await c.wait_for("window.__game.state === 'playing' && window.__game.floorIdx === 0", timeout=5, desc='retry')
     await asyncio.sleep(0.3)
     retry = await c.eval("""(() => { const g = window.__game, h = g.hero;
       return { seed: g.seed, hp: h.hp, maxHp: h.stats.maxHp, kills: h.kills, defeatHidden: document.getElementById('screen-defeat').classList.contains('hidden') }; })()""")
-    s.check('Botón «Reintentar»: misma semilla, héroe restaurado', retry['seed'] == again['seed'] and retry['kills'] == 0 and retry['hp'] == retry['maxHp'] and retry['defeatHidden'], f"semilla {retry['seed']}")
+    s.check('«Retry» button: same seed, hero restored', retry['seed'] == again['seed'] and retry['kills'] == 0 and retry['hp'] == retry['maxHp'] and retry['defeatHidden'], f"seed {retry['seed']}")
     await c.eval("""(() => { const g = window.__game, h = g.hero; h.invuln = 0; h.dashInvuln = 0; g.damageHero(99999, h.x + 1, h.y); return 1; })()""")
-    await c.wait_for("window.__game.state === 'dead'", timeout=3, desc='segunda derrota')
+    await c.wait_for("window.__game.state === 'dead'", timeout=3, desc='second defeat')
     await asyncio.sleep(0.4)
     await s.click_el('btn-defeat-menu')
-    await c.wait_for("window.__game.state === 'menu'", timeout=4, desc='título desde derrota')
+    await c.wait_for("window.__game.state === 'menu'", timeout=4, desc='title from defeat')
     await asyncio.sleep(0.6)
     back = await c.eval("""(() => ({ titleVisible: !document.getElementById('screen-title').classList.contains('hidden'),
       hudHidden: document.getElementById('hud').classList.contains('hidden'),
       defeatHidden: document.getElementById('screen-defeat').classList.contains('hidden') }))()""")
-    s.check('Derrota → «Volver al título»', back['titleVisible'] and back['hudHidden'] and back['defeatHidden'])
+    s.check('Defeat → «Return to title»', back['titleVisible'] and back['hudHidden'] and back['defeatHidden'])
     await s.shot('09-menu')
 
 
 # -------------------------------------------------------------------- main
 
 async def run(s):
-    s.section('Carga y título')
+    s.section('Loading and title')
     await step_load_title(s)
-    s.section('Inicio de partida')
+    s.section('Starting a run')
     await step_start(s)
-    s.section('Movimiento y esquiva')
+    s.section('Movement and dash')
     await step_movement(s)
     await step_dash(s)
-    s.section('Combate, botín, poción y cofre')
+    s.section('Combat, loot, potion and chest')
     await step_combat(s)
     await step_potion(s)
     await step_chest(s)
-    s.section('Pausa y audio')
+    s.section('Pause and audio')
     await step_pause_mute(s)
-    s.section('Descenso de planta con E')
+    s.section('Floor descent with E')
     await step_descent(s)
-    s.section('Jefe final y victoria')
+    s.section('Final boss and victory')
     await step_boss(s)
-    s.section('Pantallas de victoria y derrota')
+    s.section('Victory and defeat screens')
     await step_end_screens(s)
 
 
 def parse_args(argv):
-    ap = argparse.ArgumentParser(description='Prueba de humo de Cripta de las Sombras (Chrome headless + CDP).')
-    ap.add_argument('--url', help='URL completa del juego si ya tienes servidor (p. ej. http://127.0.0.1:8000/index.html)')
-    ap.add_argument('--cdp-port', type=int, help='Puerto de un Chrome ya abierto con --remote-debugging-port (p. ej. 9222)')
-    ap.add_argument('--shots', help='Carpeta para capturas (por defecto tools/tests/shots)')
-    ap.add_argument('--no-shots', action='store_true', help='No guardar capturas')
+    ap = argparse.ArgumentParser(description='Smoke test for Crypt of Shadows (headless Chrome + CDP).')
+    ap.add_argument('--url', help='Full game URL if you already have a server running (e.g. http://127.0.0.1:8000/index.html)')
+    ap.add_argument('--cdp-port', type=int, help='Port of an already open Chrome with --remote-debugging-port (e.g. 9222)')
+    ap.add_argument('--shots', help='Folder for screenshots (default tools/tests/shots)')
+    ap.add_argument('--no-shots', action='store_true', help='Do not save screenshots')
     return ap.parse_args(argv)
 
 
@@ -581,13 +581,13 @@ async def amain(argv):
         else:
             httpd, port = start_server(ROOT)
             url = f'http://127.0.0.1:{port}/index.html'
-        print(f'Juego: {url}', flush=True)
+        print(f'Game: {url}', flush=True)
         if args.cdp_port:
             cdp_port = args.cdp_port
-            print(f'Chrome: reutilizando CDP en el puerto {cdp_port}', flush=True)
+            print(f'Chrome: reusing CDP on port {cdp_port}', flush=True)
         else:
             chrome, cdp_port, profile = launch_chrome()
-            print(f'Chrome: headless propio (CDP {cdp_port})', flush=True)
+            print(f'Chrome: own headless instance (CDP {cdp_port})', flush=True)
         c = CDP(port=cdp_port)
         await c.connect()
         shots_dir = None
@@ -600,29 +600,29 @@ async def amain(argv):
         crashed = None
         try:
             await run(s)
-        except Exception as err:  # un fallo del script no debe ocultar los resultados ya obtenidos
+        except Exception as err:  # a script failure must not hide the results already collected
             crashed = err
             traceback.print_exc()
 
-        s.section('Consola del navegador')
+        s.section('Browser console')
         errors = c.take_errors()
         warnings = c.take_warnings()
-        s.check('Sin errores en la consola del navegador', not errors, '; '.join(f'{k}: {t}' for k, t in errors[:4]))
+        s.check('No errors in the browser console', not errors, '; '.join(f'{k}: {t}' for k, t in errors[:4]))
         if warnings:
-            print(f'  (avisos de consola, no bloqueantes: {len(warnings)})', flush=True)
+            print(f'  (console warnings, non-blocking: {len(warnings)})', flush=True)
             for k, t in warnings[:3]:
                 print(f'    - {k}: {t[:160]}', flush=True)
 
         failed = [name for ok, name, _ in s.results if not ok]
         total = len(s.results)
-        print(f'\nResumen: {total - len(failed)}/{total} comprobaciones superadas en {time.monotonic() - s.t0:.1f} s', flush=True)
+        print(f'\nSummary: {total - len(failed)}/{total} checks passed in {time.monotonic() - s.t0:.1f} s', flush=True)
         if shots_dir is not None:
-            print(f'Capturas: {shots_dir}', flush=True)
+            print(f'Screenshots: {shots_dir}', flush=True)
         if crashed is not None:
-            print(f'Fallo inesperado del script: {crashed}', flush=True)
+            print(f'Unexpected script failure: {crashed}', flush=True)
             return 2
         if failed:
-            print('Comprobaciones fallidas:', flush=True)
+            print('Failed checks:', flush=True)
             for name in failed:
                 print(f'  - {name}', flush=True)
             return 1

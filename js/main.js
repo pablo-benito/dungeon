@@ -1,4 +1,4 @@
-// Punto de entrada: instancia los módulos, conecta la interfaz y ejecuta el bucle de render.
+// Entry point: instantiates the modules, wires the UI and runs the render loop.
 import { Input } from './input.js';
 import { AudioEngine } from './audio.js';
 import { Renderer } from './render.js';
@@ -14,10 +14,10 @@ const audio = new AudioEngine();
 const renderer = new Renderer(canvas, minimap);
 const ui = new UI();
 
-// Preferencia de silencio guardada (si el navegador permite almacenamiento local).
+// Saved mute preference (when the browser allows local storage).
 try {
   if (localStorage.getItem('cripta-muted') === '1') audio.setMuted(true);
-} catch (err) { /* sin almacenamiento */ }
+} catch (err) { /* no storage */ }
 ui.setMuted(audio.muted);
 
 let needsRedraw = true;
@@ -37,7 +37,7 @@ resize();
 const game = new Game({ input, audio, renderer, ui });
 window.__game = game;
 
-// El audio solo puede iniciarse tras un gesto del usuario; los errores se ignoran dentro del motor.
+// Audio can only start after a user gesture; errors are swallowed inside the engine.
 function unlockAudio() {
   audio.init();
   audio.resume();
@@ -67,13 +67,13 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Si la pestaña pierde el foco durante la partida, se pausa automáticamente.
+// If the tab loses focus during a run, the game pauses automatically.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && game.state === 'playing') game.pause();
 });
 
-// Pantallas modales que tapan el mundo: no hace falta redibujar el canvas cada frame
-// (el fondo queda congelado tras el desenfoque y se ahorra mucho trabajo de composición).
+// Modal screens that cover the world: no need to redraw the canvas every frame
+// (the backdrop is a frozen snapshot, which saves a lot of compositing work).
 const STILL_STATES = new Set(['paused', 'levelup', 'dead', 'victory']);
 let last = performance.now();
 let lastDrawnState = null;
@@ -82,7 +82,7 @@ function frame(now) {
   let dt = (now - last) / 1000;
   last = now;
   if (!(dt > 0)) dt = 1 / 60;
-  if (dt > 0.05) dt = 0.05; // evita saltos de física tras un parón
+  if (dt > 0.05) dt = 0.05; // avoids physics jumps after a stall
   try {
     game.update(dt);
     const state = game.state;
@@ -93,7 +93,7 @@ function frame(now) {
       needsRedraw = false;
     }
   } catch (err) {
-    console.error('[Cripta] Error en el bucle principal:', err);
+    console.error('[Crypt] Error in the main loop:', err);
   }
 }
 requestAnimationFrame(frame);

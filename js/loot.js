@@ -1,10 +1,10 @@
-// Botín: objetos recogibles (monedas, pociones, reliquias) y cofres.
+// Loot: pickups (coins, potions, relics) and chests.
 import { TAU } from './utils.js';
 import { isFloor } from './dungeon.js';
 import { recalcHero, createPickup } from './entities.js';
 import { generateItem, itemSummary, SLOT_LABEL } from './progression.js';
 
-// Se instalan en Game.prototype desde game.js (ver el final de ese archivo).
+// Installed on Game.prototype from game.js (see the end of that file).
 export const lootMethods = {
   updatePickups(dt) {
     const hero = this.hero, st = hero.stats, d = this.dungeon;
@@ -14,7 +14,7 @@ export const lootMethods = {
       p.age += dt; p.life -= dt;
       if (p.life <= 0) { p.alive = false; anyDead = true; continue; }
 
-      // Deslizamiento inicial con rebote en muros.
+      // Initial slide with bouncing off walls.
       if (Math.abs(p.vx) + Math.abs(p.vy) > 0.03) {
         const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
         if (isFloor(d, Math.floor(nx), Math.floor(p.y))) p.x = nx; else p.vx = -p.vx * 0.4;
@@ -57,7 +57,7 @@ export const lootMethods = {
       }
       hero.potions = Math.min(st.maxPotions, hero.potions + 1);
       this.audio.play('equip');
-      this.ui.toast('<b>Poción</b> añadida a tu cinturón.', 'good', 1900);
+      this.ui.toast('<b>Potion</b> added to your belt.', 'good', 1900);
       this.ui.flashSlot('slot-potion');
       this.spawnParticle({ x: p.x, y: p.y, z: 12, life: 0.4, size: 5, color: '#9bf0b8', glow: true, rgb: '110,235,160' });
     } else if (p.kind === 'item' && p.item) {
@@ -71,7 +71,7 @@ export const lootMethods = {
         this.audio.play('equip');
         const type = item.rarity === 'rare' ? 'rare' : 'loot';
         this.ui.toast(
-          `<b>${SLOT_LABEL[slot]} equipada:</b> <span style="color:${item.color}">${item.name}</span><br>` +
+          `<b>${SLOT_LABEL[slot]} equipped:</b> <span style="color:${item.color}">${item.name}</span><br>` +
           `<span style="opacity:.85">${itemSummary(item)}</span>`, type, 3600,
         );
         this.spawnParticle({ shape: 'ring', x: hero.x, y: hero.y, z: 1, life: 0.5, max: 0.5, size: 0.4, grow: 0.9, color: item.color, alpha: 0.9 });
@@ -88,7 +88,7 @@ export const lootMethods = {
         const refund = Math.max(4, Math.round(item.score * 0.45));
         hero.coins += refund; this.runStats.coins += refund;
         this.audio.play('coin');
-        this.ui.toast(`<b>${item.name}</b> es inferior: fundido en <b>+${refund}</b> monedas.`, 'info', 2400);
+        this.ui.toast(`<b>${item.name}</b> is inferior: melted down for <b>+${refund}</b> coins.`, 'info', 2400);
         this.spawnParticle({ x: p.x, y: p.y, z: 12, life: 0.32, size: 4, color: '#ffe08a', glow: true, rgb: '255,200,90' });
       }
       this.ui.updateHud(this);
@@ -110,7 +110,7 @@ export const lootMethods = {
         color: i % 3 === 0 ? '#fff0b8' : '#ffc75a', glow: true, rgb: '255,195,85',
       });
     }
-    // Objeto garantizado (con mejor rareza que el botín común).
+    // Guaranteed item (with better rarity than regular loot).
     const roll = rng();
     const rarity = roll < 0.18 ? 'rare' : roll < 0.7 ? 'magic' : 'common';
     const items = [generateItem(rng, this.floorIdx, { rarity })];
@@ -126,6 +126,6 @@ export const lootMethods = {
       pot.vz = 5.8; pot.vx *= 0.45; pot.vy *= 0.45;
       this.pickups.push(pot);
     }
-    this.ui.toast('Cofre abierto: el brillo del botín ilumina la sala.', 'loot', 2400);
+    this.ui.toast('Chest opened: the glint of loot lights up the room.', 'loot', 2400);
   }
 };

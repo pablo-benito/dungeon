@@ -1,10 +1,8 @@
-# Cripta de las Sombras
+# Crypt of Shadows
 
 An isometric dungeon ARPG built with **HTML5 + CSS + modern JavaScript (ES modules) + Canvas 2D**, with no frameworks, no dependencies and no external assets: every graphic, animation, effect and sound is generated in code in the browser itself.
 
 Descend through three procedurally generated floors of the crypt of Valdros, fight goblins, orcs and skeletons, collect loot, choose blessings as you level up and defeat **Morgrath, the Orc Necromancer King**.
-
-> The in-game interface and texts are in Spanish; the English glosses below are only for this document.
 
 ## Running it
 
@@ -15,7 +13,7 @@ cd test_game
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000` in a modern browser (Chrome, Firefox or Edge). Click **Descender a la cripta** ("Descend into the crypt") to start; audio is unlocked by that first interaction.
+Open `http://localhost:8000` in a modern browser (Chrome, Firefox or Edge). Click **Descend into the crypt** to start; audio is unlocked by that first interaction.
 
 ## Controls
 
@@ -34,7 +32,7 @@ On the upgrade screens you can also pick with the `1`, `2` and `3` keys.
 
 ## Features
 
-- **Seed-based procedural dungeon**: 3 floors (Las Catacumbas, Las Galerías Ahogadas and El Trono de Huesos) with rooms, corridors, pillars, torches, chests and enemies placed deterministically. The same seed always generates the same crypt; type another one or press **Aleatoria** ("Random") on the title screen to change dungeon.
+- **Seed-based procedural dungeon**: 3 floors (The Catacombs, The Drowned Galleries and The Throne of Bones) with rooms, corridors, pillars, torches, chests and enemies placed deterministically. The same seed always generates the same crypt; type another one or press **Random** on the title screen to change dungeon.
 - **2:1 isometric camera** with depth sorting (y-sorting), torch lights, fog of war, minimap and room-based exploration: the enemies in a room wake up when you enter it.
 - **Hero**: 8-direction screen-relative movement, arc attack with crits, knockback and lifesteal, dash with invulnerability and afterimage trail, potions and healing.
 - **Enemies with state-machine AI** (`idle`, `alert`, `chase`, `attack`, `recover`, `hurt`, `dead`), a flow field (BFS) to path around walls and separation between units:
@@ -100,7 +98,7 @@ To launch the test Chrome by hand (for example, to reuse it across runs):
 
 ```bash
 google-chrome --headless=new --no-sandbox --disable-gpu --remote-debugging-port=9222 \
-  --user-data-dir=/tmp/cripta-cdp-profile --window-size=1440,900 about:blank &
+  --user-data-dir=/tmp/crypt-cdp-profile --window-size=1440,900 about:blank &
 ```
 
 `tools/tests/cdp.py` is the reusable client (`CDP`, `start_server`, `launch_chrome`, `stop_chrome`) if you want to write new tests; see `tools/tests/README.md` for a short guide.

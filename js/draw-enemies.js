@@ -1,11 +1,11 @@
-// Sprites procedurales de goblins, orcos, esqueletos y el jefe final.
+// Procedural sprites for goblins, orcs, skeletons and the final boss.
 import { TAU, clamp, lerp } from './utils.js';
 import { shadow, rrect, glow, dot } from './draw-common.js';
 
 const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
 function attackAnim(e) {
-  // Devuelve {raise, rec, ang} para animar armas según la fase de ataque.
+  // Returns {raise, rec, ang} to animate weapons according to the attack phase.
   let raise = 0, rec = 1;
   if (e.state === 'attack' && e.windupT > 0) raise = easeOut(1 - e.windupT / Math.max(0.01, e.windupTotal));
   if (e.state === 'recover') rec = clamp(e.recoverT / Math.max(0.05, e.recover), 0, 1);
@@ -26,7 +26,7 @@ function drawGoblin(ctx, e, time) {
   const shake = e.state === 'attack' && e.windupT > 0 ? Math.sin(time * 70) * 1 : 0;
   ctx.translate(shake, 0);
 
-  // Piernas.
+  // Legs.
   const sw = moving ? Math.sin(e.walkPhase) * 3.2 : 0;
   ctx.strokeStyle = '#4d7e3a'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(-4 + sw, -1.5); ctx.stroke();
@@ -35,24 +35,24 @@ function drawGoblin(ctx, e, time) {
   ctx.beginPath(); ctx.moveTo(-4 + sw, -1.5); ctx.lineTo(-1 + sw, -1); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(4 - sw, -1.5); ctx.lineTo(7 - sw, -1); ctx.stroke();
 
-  // Cuerpo encorvado.
+  // Hunched body.
   const bg = ctx.createLinearGradient(-9, -22, 9, -8);
   bg.addColorStop(0, '#88ba5d'); bg.addColorStop(0.6, '#5f9945'); bg.addColorStop(1, '#3f7033');
   ctx.fillStyle = bg; ctx.strokeStyle = '#1c2c16'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.ellipse(0, -14, 9.5, 10, 0.1, 0, TAU); ctx.fill(); ctx.stroke();
-  // Chaleco de cuero.
+  // Leather vest.
   ctx.fillStyle = '#4c3522'; ctx.beginPath(); ctx.ellipse(-1, -13.5, 6.8, 8.2, 0.1, 0, TAU); ctx.fill();
   ctx.strokeStyle = '#c8a15d'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(4, -8); ctx.stroke();
-  // Taparrabos.
+  // Loincloth.
   ctx.fillStyle = '#6b4a2e'; ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(8, -9); ctx.lineTo(6, -4); ctx.lineTo(0, -6); ctx.lineTo(-6, -4); ctx.closePath(); ctx.fill();
 
-  // Brazo trasero.
+  // Back arm.
   ctx.strokeStyle = '#5a9241'; ctx.lineWidth = 4.4;
   ctx.beginPath(); ctx.moveTo(-7, -18); ctx.lineTo(-12, -11); ctx.stroke();
 
-  // Cabeza grande.
+  // Big head.
   const hy = -26.5 + Math.sin(time * 2.4 + e.animT) * 0.4;
-  // Orejas enormes.
+  // Huge ears.
   for (const s of [-1, 1]) {
     ctx.fillStyle = '#6fa64c'; ctx.strokeStyle = '#1c2c16'; ctx.lineWidth = 1.1;
     ctx.beginPath(); ctx.moveTo(s * 5.5, hy - 2); ctx.lineTo(s * 17, hy - 8 - s * 1.5); ctx.lineTo(s * 9, hy + 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -62,19 +62,19 @@ function drawGoblin(ctx, e, time) {
   hg.addColorStop(0, '#9ccb6c'); hg.addColorStop(0.7, '#74ab50'); hg.addColorStop(1, '#4e8138');
   ctx.fillStyle = hg; ctx.strokeStyle = '#1c2c16'; ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.ellipse(1, hy, 9.4, 8.2, 0.08, 0, TAU); ctx.fill(); ctx.stroke();
-  // Ceño y ojos.
+  // Brow and eyes.
   ctx.strokeStyle = '#2c451f'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(0, hy - 2.6); ctx.lineTo(5, hy - 1); ctx.lineTo(9.5, hy - 2.4); ctx.stroke();
   const eyeGlow = e.state === 'attack' ? '#ff8c4a' : '#ffd85a';
   dot(ctx, 3.6, hy - 0.3, 1.7, eyeGlow); dot(ctx, 7.8, hy - 0.8, 1.5, eyeGlow);
   dot(ctx, 4, hy - 0.4, 0.7, '#3a1608'); dot(ctx, 8.1, hy - 0.9, 0.6, '#3a1608');
-  // Nariz y boca con colmillos.
+  // Nose and mouth with tusks.
   ctx.fillStyle = '#5a9340'; ctx.beginPath(); ctx.moveTo(6, hy + 1.5); ctx.lineTo(11, hy + 3.2); ctx.lineTo(6, hy + 4.2); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#26381c'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(2, hy + 5.5); ctx.quadraticCurveTo(6, hy + 7, 9.5, hy + 5); ctx.stroke();
   ctx.fillStyle = '#f1e8d0'; ctx.beginPath(); ctx.moveTo(3, hy + 5.5); ctx.lineTo(4, hy + 8); ctx.lineTo(5.4, hy + 6); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(7.5, hy + 6); ctx.lineTo(8.5, hy + 8.2); ctx.lineTo(9.6, hy + 5.4); ctx.closePath(); ctx.fill();
 
-  // Brazo derecho y daga.
+  // Right arm and dagger.
   const angleRest = -0.55, angleWind = -1.75, angleStrike = 0.85;
   let daggerAng = angleRest;
   if (e.state === 'attack' && e.windupT > 0) daggerAng = lerp(angleRest, angleWind, raise);
@@ -99,20 +99,20 @@ function drawGoblin(ctx, e, time) {
 }
 
 // ------------------------------------------------------------
-// ORCO
+// ORC
 // ------------------------------------------------------------
 function drawMaul(ctx, handX, handY, angle, enraged = false) {
   ctx.save();
   ctx.translate(handX, handY); ctx.rotate(angle);
-  // Mango.
+  // Handle.
   ctx.strokeStyle = '#4a3120'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(30, 0); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,220,170,0.2)'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(-6, -1.2); ctx.lineTo(26, -1.2); ctx.stroke();
-  // Ataduras.
+  // Bindings.
   ctx.strokeStyle = '#c9a45e'; ctx.lineWidth = 1.8;
   for (const x of [4, 12, 20]) { ctx.beginPath(); ctx.moveTo(x, -3); ctx.lineTo(x + 1.5, 3); ctx.stroke(); }
-  // Cabeza de martillo.
+  // Hammer head.
   const g = ctx.createLinearGradient(26, -11, 40, 11);
   g.addColorStop(0, enraged ? '#7a5266' : '#727a8c'); g.addColorStop(0.5, '#454c5e'); g.addColorStop(1, '#232836');
   ctx.fillStyle = g; ctx.strokeStyle = '#0e1118'; ctx.lineWidth = 1.5;
@@ -136,35 +136,35 @@ function drawOrc(ctx, e, time) {
   ctx.translate(shake, 0);
   const sw = moving ? Math.sin(e.walkPhase) * 3.4 : 0;
 
-  // Piernas.
+  // Legs.
   ctx.fillStyle = '#434b2e';
   rrect(ctx, -11 + sw * 0.5, -15, 8.5, 13, 3); ctx.fill();
   rrect(ctx, 2 - sw * 0.5, -15, 8.5, 13, 3); ctx.fill();
   ctx.fillStyle = '#2c2419'; rrect(ctx, -12.5 + sw * 0.5, -4.5, 11, 5.2, 2); ctx.fill(); rrect(ctx, 0.8 - sw * 0.5, -4.5, 11, 5.2, 2); ctx.fill();
 
-  // Taparrabos y placas.
+  // Loincloth and plates.
   ctx.fillStyle = '#4d3622'; ctx.beginPath(); ctx.moveTo(-13, -20); ctx.lineTo(13, -20); ctx.lineTo(11, -10); ctx.lineTo(0, -13); ctx.lineTo(-11, -10); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#b4894e'; rrect(ctx, -13, -20.5, 26, 4, 1.8); ctx.fill();
   ctx.fillStyle = '#d9b25e'; ctx.beginPath(); ctx.arc(0, -18.5, 2.7, 0, TAU); ctx.fill();
 
-  // Torso enorme.
+  // Huge torso.
   const tg = ctx.createLinearGradient(-16, -44, 16, -20);
   tg.addColorStop(0, '#93a05e'); tg.addColorStop(0.55, '#727e48'); tg.addColorStop(1, '#49522f');
   ctx.fillStyle = tg; ctx.strokeStyle = '#1e2414'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.ellipse(0, -29, 15.5, 16.5, 0.05, 0, TAU); ctx.fill(); ctx.stroke();
-  // Coraza pectoral.
+  // Chest plate.
   const pg = ctx.createLinearGradient(-12, -42, 12, -24);
   pg.addColorStop(0, enraged ? '#785261' : '#5e667a'); pg.addColorStop(1, '#2c3140');
   ctx.fillStyle = pg; ctx.strokeStyle = '#12151e'; ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.moveTo(-12, -39); ctx.quadraticCurveTo(0, -44, 12, -39); ctx.lineTo(11, -26); ctx.quadraticCurveTo(0, -21, -11, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#d9b25e'; for (const [x, y] of [[-8, -37], [8, -37], [-7, -28], [7, -28]]) dot(ctx, x, y, 1.1, '#d9b25e');
-  // Correa diagonal.
+  // Diagonal strap.
   ctx.strokeStyle = '#4b3220'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-12, -40); ctx.lineTo(11, -25); ctx.stroke();
 
-  // Brazo trasero.
+  // Back arm.
   ctx.strokeStyle = '#59633a'; ctx.lineWidth = 8; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-13, -38); ctx.lineTo(-19, -27); ctx.lineTo(-16, -20); ctx.stroke();
-  // Hombreras con pinchos.
+  // Spiked pauldrons.
   for (const s of [-1, 1]) {
     const ox = s * 15, oy = -41;
     const gg = ctx.createRadialGradient(ox - 2, oy - 3, 1, ox, oy, 10);
@@ -174,29 +174,29 @@ function drawOrc(ctx, e, time) {
     ctx.fillStyle = '#c7ccd8'; ctx.beginPath(); ctx.moveTo(ox + s * 2, oy - 5); ctx.lineTo(ox + s * 11, oy - 13); ctx.lineTo(ox + s * 7, oy - 3); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
 
-  // Cabeza.
+  // Head.
   const hy = -49.5 + bob * 0.15;
   const hg = ctx.createLinearGradient(-8, hy - 10, 9, hy + 9);
   hg.addColorStop(0, '#9aa767'); hg.addColorStop(0.55, '#76834b'); hg.addColorStop(1, '#4d5831');
   ctx.fillStyle = hg; ctx.strokeStyle = '#1e2414'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.ellipse(0.5, hy, 10.8, 10.2, 0.05, 0, TAU); ctx.fill(); ctx.stroke();
-  // Mandíbula.
+  // Jaw.
   ctx.fillStyle = '#667442'; ctx.beginPath(); ctx.ellipse(4, hy + 6.5, 8.5, 5.2, 0.05, 0, TAU); ctx.fill(); ctx.stroke();
-  // Orejas.
+  // Ears.
   ctx.fillStyle = '#76834b'; ctx.beginPath(); ctx.moveTo(-8, hy - 2); ctx.lineTo(-15, hy - 7); ctx.lineTo(-9, hy + 3); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // Ceño, ojos y nariz.
+  // Brow, eyes and nose.
   ctx.strokeStyle = '#28301a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, hy - 3.2); ctx.lineTo(2, hy - 1.2); ctx.lineTo(9, hy - 3.5); ctx.stroke();
   const eg = e.state === 'attack' ? '#ff7d4d' : '#ffd35c';
   dot(ctx, 2.2, hy - 0.4, 1.8, eg); dot(ctx, 8.6, hy - 0.9, 1.7, eg);
   dot(ctx, 2.6, hy - 0.3, 0.7, '#341208'); dot(ctx, 8.9, hy - 0.9, 0.7, '#341208');
   ctx.fillStyle = '#5d6a3c'; ctx.beginPath(); ctx.moveTo(4, hy + 2); ctx.lineTo(8, hy + 4); ctx.lineTo(4, hy + 4.6); ctx.closePath(); ctx.fill();
-  // Colmillos.
+  // Tusks.
   ctx.fillStyle = '#f2e8d2'; ctx.strokeStyle = '#6b6252'; ctx.lineWidth = 0.8;
   ctx.beginPath(); ctx.moveTo(0.5, hy + 7.5); ctx.lineTo(1.5, hy + 13.5); ctx.lineTo(4.2, hy + 8.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(7.5, hy + 8.2); ctx.lineTo(9.3, hy + 14); ctx.lineTo(10.8, hy + 7.2); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#2a331c'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(2, hy + 7.8); ctx.lineTo(8.5, hy + 8.2); ctx.stroke();
 
-  // Brazo derecho y maza.
+  // Right arm and mace.
   const rest = -0.78, wind = -2.2, strike = 0.58;
   let ang = rest;
   if (e.state === 'attack' && e.windupT > 0) ang = lerp(rest, wind, raise);
@@ -208,7 +208,7 @@ function drawOrc(ctx, e, time) {
   drawMaul(ctx, hx, hy2, ang, enraged);
   ctx.fillStyle = '#8a9759'; ctx.beginPath(); ctx.arc(hx, hy2, 4.3, 0, TAU); ctx.fill();
 
-  // Brillo de carga del golpe.
+  // Charged-strike glow.
   if (e.state === 'attack' && e.windupT > 0) {
     ctx.globalCompositeOperation = 'lighter';
     glow(ctx, 31 * Math.cos(ang) + hx, 31 * Math.sin(ang) + hy2, 22, '255,110,70', 0.25 + raise * 0.3);
@@ -218,7 +218,7 @@ function drawOrc(ctx, e, time) {
 }
 
 // ------------------------------------------------------------
-// ESQUELETO
+// SKELETON
 // ------------------------------------------------------------
 function drawSkeleton(ctx, e, time) {
   const face = e.facing >= 0 ? 1 : -1;
@@ -230,7 +230,7 @@ function drawSkeleton(ctx, e, time) {
   ctx.translate(0, bob * 0.2);
   const sw = moving ? Math.sin(e.walkPhase) * 3 : 0;
 
-  // Manto andrajoso.
+  // Tattered robe.
   const wave = Math.sin(time * 4 + e.animT) * 2 + (moving ? 2 : 0);
   const cg = ctx.createLinearGradient(-14, -36, 4, -4);
   cg.addColorStop(0, '#493a6e'); cg.addColorStop(0.6, '#30264c'); cg.addColorStop(1, '#1d1731');
@@ -239,18 +239,18 @@ function drawSkeleton(ctx, e, time) {
   ctx.lineTo(-12 - wave * 0.6, -9); ctx.lineTo(-8, -5); ctx.lineTo(-4, -9); ctx.lineTo(1, -6); ctx.lineTo(4, -12);
   ctx.quadraticCurveTo(2, -24, 4, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Piernas de hueso.
+  // Bone legs.
   ctx.strokeStyle = '#d9d3c2'; ctx.lineCap = 'round'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(-4, -19); ctx.lineTo(-4 + sw, -10); ctx.lineTo(-5 + sw * 1.5, -1.5); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(4, -19); ctx.lineTo(4 - sw, -10); ctx.lineTo(5 - sw * 1.5, -1.5); ctx.stroke();
   ctx.strokeStyle = '#8f8a7d'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(-4 + sw, -10, 1.8, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(4 - sw, -10, 1.8, 0, TAU); ctx.stroke();
 
-  // Pelvis y columna.
+  // Pelvis and spine.
   ctx.fillStyle = '#d9d3c2'; rrect(ctx, -6, -22, 12, 5, 2.2); ctx.fill();
   ctx.strokeStyle = '#e3ddcb'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(0.5, -36); ctx.stroke();
 
-  // Costillas.
+  // Ribs.
   ctx.strokeStyle = '#e6e0ce'; ctx.lineWidth = 2.4;
   for (let i = 0; i < 4; i++) {
     const y = -35 + i * 3.6;
@@ -259,30 +259,30 @@ function drawSkeleton(ctx, e, time) {
   ctx.strokeStyle = 'rgba(80,75,64,0.6)'; ctx.lineWidth = 1;
   for (let i = 0; i < 4; i++) { const y = -35 + i * 3.6; ctx.beginPath(); ctx.moveTo(-7.6, y + 1.2); ctx.quadraticCurveTo(0, y - 1.8, 7.6, y + 1.2); ctx.stroke(); }
 
-  // Brazo trasero.
+  // Back arm.
   ctx.strokeStyle = '#cfc9b8'; ctx.lineWidth = 2.6;
   ctx.beginPath(); ctx.moveTo(-7, -35); ctx.lineTo(-11, -27); ctx.lineTo(-8, -21); ctx.stroke();
 
-  // Cráneo.
+  // Skull.
   const hy = -44.5 + bob * 0.15;
   const hg = ctx.createRadialGradient(-2, hy - 3, 1, 0, hy, 10);
   hg.addColorStop(0, '#fffaf0'); hg.addColorStop(0.65, '#e2dcc9'); hg.addColorStop(1, '#a8a18f');
   ctx.fillStyle = hg; ctx.strokeStyle = '#3d392f'; ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.ellipse(0.5, hy, 8.6, 8.2, 0.05, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-5, hy + 4); ctx.lineTo(-4, hy + 10); ctx.lineTo(5, hy + 10); ctx.lineTo(6, hy + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // Cuencas.
+  // Eye sockets.
   ctx.fillStyle = '#17131c';
   ctx.beginPath(); ctx.ellipse(3.2, hy - 0.6, 2.6, 3, 0.1, 0, TAU); ctx.fill();
   ctx.beginPath(); ctx.ellipse(8, hy - 0.6, 2.1, 2.7, -0.1, 0, TAU); ctx.fill();
   const eyeC = e.state === 'attack' ? '#ff8cff' : '#7fe8ff';
   dot(ctx, 3.6, hy - 0.5, 1.55, eyeC); dot(ctx, 8.2, hy - 0.5, 1.35, eyeC);
   ctx.globalCompositeOperation = 'lighter'; glow(ctx, 5.5, hy - 0.5, 11, '120,225,255', 0.25); ctx.globalCompositeOperation = 'source-over';
-  // Nariz y dientes.
+  // Nose and teeth.
   ctx.fillStyle = '#2a251e'; ctx.beginPath(); ctx.moveTo(5.5, hy + 2); ctx.lineTo(7, hy + 4.8); ctx.lineTo(4.2, hy + 4.5); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#4a4438'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-2.5, hy + 7.6); ctx.lineTo(4, hy + 7.6); ctx.stroke();
   for (let i = -2; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * 1.5 + 0.7, hy + 5.2); ctx.lineTo(i * 1.5 + 0.7, hy + 9.8); ctx.stroke(); }
 
-  // Bastón de hueso.
+  // Bone staff.
   const rest = -0.55, wind = -1.5, strike = 0.12;
   let ang = rest;
   if (e.state === 'attack' && e.windupT > 0) ang = lerp(rest, wind, raise);
@@ -296,7 +296,7 @@ function drawSkeleton(ctx, e, time) {
   ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(30, 0); ctx.stroke();
   ctx.strokeStyle = '#cfc6ae'; ctx.lineWidth = 2.2;
   ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(27, 0); ctx.stroke();
-  // Calavera pequeña y orbe.
+  // Small skull and orb.
   ctx.fillStyle = '#ded7c2'; ctx.strokeStyle = '#3d392f'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(28, -2, 3.6, 0, TAU); ctx.fill(); ctx.stroke();
   dot(ctx, 28, -2, 1.3, '#1c1820');
@@ -311,18 +311,18 @@ function drawSkeleton(ctx, e, time) {
 }
 
 // ------------------------------------------------------------
-// JEFE: Morgrath, Rey Orco Nigromante
+// BOSS: Morgrath, Orc Necromancer King
 // ------------------------------------------------------------
 function drawBossWeapon(ctx, handX, handY, angle, time, enraged) {
   ctx.save();
   ctx.translate(handX, handY); ctx.rotate(angle);
-  // Hasta.
+  // Shaft.
   ctx.strokeStyle = '#2a2136'; ctx.lineWidth = 6.5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(46, 0); ctx.stroke();
   ctx.strokeStyle = '#6f5a8f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-12, -1.6); ctx.lineTo(42, -1.6); ctx.stroke();
   ctx.strokeStyle = '#e0b24e'; ctx.lineWidth = 2.4;
   for (const x of [-8, 6, 20]) { ctx.beginPath(); ctx.moveTo(x, -3.6); ctx.lineTo(x + 2, 3.6); ctx.stroke(); }
-  // Hoja gigante de verdugo.
+  // Giant executioner blade.
   const bg = ctx.createLinearGradient(38, -18, 68, 18);
   bg.addColorStop(0, enraged ? '#ff9b7a' : '#b39ad8'); bg.addColorStop(0.45, '#5b4a76'); bg.addColorStop(1, '#241b33');
   ctx.fillStyle = bg; ctx.strokeStyle = '#120c1c'; ctx.lineWidth = 1.8;
@@ -333,7 +333,7 @@ function drawBossWeapon(ctx, handX, handY, angle, time, enraged) {
   ctx.beginPath(); ctx.moveTo(41, -8); ctx.quadraticCurveTo(56, -14, 63, -5); ctx.stroke();
   ctx.strokeStyle = 'rgba(18,10,28,0.7)'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(45, 8); ctx.lineTo(59, 9); ctx.moveTo(50, -15); ctx.lineTo(55, -11); ctx.stroke();
-  // Orbe necromántico en la base de la hoja.
+  // Necromantic orb at the base of the blade.
   const pulse = 0.75 + 0.25 * Math.sin(time * 7);
   ctx.globalCompositeOperation = 'lighter';
   glow(ctx, 36, 0, 17 * pulse, enraged ? '255,95,80' : '175,95,255', 0.75);
@@ -355,7 +355,7 @@ function drawBoss(ctx, e, time) {
   ctx.translate(shake, 0);
   const sw = moving ? Math.sin(e.walkPhase) * 5 : 0;
 
-  // Capa púrpura rasgada.
+  // Tattered purple cape.
   const wave = Math.sin(time * 3.2 + e.animT) * 3 + (moving ? 3 : 0);
   const cg = ctx.createLinearGradient(-34, -72, 6, -6);
   cg.addColorStop(0, '#4f2f78'); cg.addColorStop(0.55, '#32204f'); cg.addColorStop(1, '#1c1230');
@@ -366,7 +366,7 @@ function drawBoss(ctx, e, time) {
   ctx.strokeStyle = 'rgba(224,178,78,0.6)'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(-14, -64); ctx.quadraticCurveTo(-32, -52, -35 - wave * 0.7, -16); ctx.stroke();
 
-  // Piernas acorazadas.
+  // Armoured legs.
   ctx.fillStyle = '#262835';
   rrect(ctx, -20 + sw * 0.6, -28, 15, 25, 4); ctx.fill();
   rrect(ctx, 5 - sw * 0.6, -28, 15, 25, 4); ctx.fill();
@@ -374,23 +374,23 @@ function drawBoss(ctx, e, time) {
   ctx.fillStyle = '#e0b24e'; for (const x of [-14 + sw * 0.6, 12 - sw * 0.6]) dot(ctx, x, -21, 1.4, '#e0b24e');
   ctx.fillStyle = '#171922'; rrect(ctx, -23 + sw * 0.6, -8, 20, 9, 3); ctx.fill(); rrect(ctx, 3 - sw * 0.6, -8, 20, 9, 3); ctx.fill();
 
-  // Faldar de placas.
+  // Plate tassets.
   ctx.fillStyle = '#2d3040'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-24, -36); ctx.lineTo(24, -36); ctx.lineTo(28, -20); ctx.lineTo(15, -25); ctx.lineTo(6, -17); ctx.lineTo(-4, -24); ctx.lineTo(-14, -17); ctx.lineTo(-27, -23); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = 'rgba(197,123,255,0.55)'; ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.moveTo(-12, -33); ctx.lineTo(-16, -23); ctx.moveTo(0, -34); ctx.lineTo(-1, -23); ctx.moveTo(12, -33); ctx.lineTo(17, -23); ctx.stroke();
 
-  // Torso colosal.
+  // Colossal torso.
   const tg = ctx.createLinearGradient(-28, -72, 26, -32);
   tg.addColorStop(0, enraged ? '#6b4053' : '#565b74'); tg.addColorStop(0.5, enraged ? '#432c3a' : '#363a4e'); tg.addColorStop(1, '#20222f');
   ctx.fillStyle = tg; ctx.strokeStyle = '#0c0e15'; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.moveTo(-27, -66); ctx.quadraticCurveTo(0, -78, 26, -66); ctx.lineTo(23, -42); ctx.quadraticCurveTo(0, -31, -24, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // Runas y placas pectorales.
+  // Runes and chest plates.
   ctx.strokeStyle = enraged ? 'rgba(255,120,100,0.85)' : 'rgba(197,123,255,0.8)'; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.moveTo(-8, -65); ctx.lineTo(-4, -55); ctx.lineTo(-9, -46); ctx.moveTo(8, -65); ctx.lineTo(4, -55); ctx.lineTo(9, -46); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(-22, -64); ctx.quadraticCurveTo(0, -73, 21, -64); ctx.stroke();
-  // Cinturón con calaveras.
+  // Belt with skulls.
   ctx.fillStyle = '#3d2a1a'; rrect(ctx, -25, -43, 50, 7.5, 2.4); ctx.fill();
   for (const x of [-13, 0, 13]) {
     ctx.fillStyle = '#e3dbc6'; ctx.strokeStyle = '#2f2a22'; ctx.lineWidth = 1;
@@ -398,12 +398,12 @@ function drawBoss(ctx, e, time) {
     dot(ctx, x - 1.3, -39.6, 0.9, '#1b1510'); dot(ctx, x + 1.3, -39.6, 0.9, '#1b1510');
   }
 
-  // Brazo trasero.
+  // Back arm.
   ctx.strokeStyle = '#3a3e52'; ctx.lineWidth = 12; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-24, -63); ctx.lineTo(-34, -47); ctx.lineTo(-29, -34); ctx.stroke();
   ctx.fillStyle = '#5b6a43'; ctx.beginPath(); ctx.arc(-29, -33, 6, 0, TAU); ctx.fill();
 
-  // Hombreras gigantes con pinchos.
+  // Giant spiked pauldrons.
   for (const s of [-1, 1]) {
     const ox = s * 28, oy = -67;
     const gg = ctx.createRadialGradient(ox - 3, oy - 5, 2, ox, oy, 17);
@@ -418,29 +418,29 @@ function drawBoss(ctx, e, time) {
     dot(ctx, ox - s * 7, oy + 1, 2.2, '#e0b24e');
   }
 
-  // Cabeza coronada.
+  // Crowned head.
   const hy = -84 + bob * 0.15;
   const hg = ctx.createLinearGradient(-14, hy - 14, 14, hy + 14);
   hg.addColorStop(0, '#8d9c68'); hg.addColorStop(0.5, '#68764c'); hg.addColorStop(1, '#3d4730');
   ctx.fillStyle = hg; ctx.strokeStyle = '#182010'; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.ellipse(1, hy, 16.5, 15.5, 0.05, 0, TAU); ctx.fill(); ctx.stroke();
-  // Mandíbula.
+  // Jaw.
   ctx.fillStyle = '#56633e'; ctx.beginPath(); ctx.ellipse(6, hy + 10, 12, 7.5, 0.05, 0, TAU); ctx.fill(); ctx.stroke();
-  // Oreja puntiaguda.
+  // Pointed ear.
   ctx.fillStyle = '#68764c'; ctx.beginPath(); ctx.moveTo(-13, hy - 3); ctx.lineTo(-24, hy - 11); ctx.lineTo(-15, hy + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // Ceño y ojos.
+  // Brow and eyes.
   ctx.strokeStyle = '#222b15'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.moveTo(-8, hy - 5); ctx.lineTo(3, hy - 2.2); ctx.lineTo(14, hy - 5.5); ctx.stroke();
   const eg = enraged ? '#ff6a5a' : '#ff7ae0';
   dot(ctx, 3.2, hy - 0.6, 3.0, eg); dot(ctx, 13.2, hy - 1.2, 2.8, eg);
   dot(ctx, 3.4, hy - 0.6, 1.2, '#2a0714'); dot(ctx, 13.4, hy - 1.2, 1.2, '#2a0714');
   ctx.globalCompositeOperation = 'lighter'; glow(ctx, 8, hy - 1, 24, enraged ? '255,90,80' : '255,100,235', 0.32); ctx.globalCompositeOperation = 'source-over';
-  // Nariz y colmillos.
+  // Nose and tusks.
   ctx.fillStyle = '#4c5836'; ctx.beginPath(); ctx.moveTo(6, hy + 2); ctx.lineTo(12, hy + 5.2); ctx.lineTo(6, hy + 6); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#f3ead6'; ctx.strokeStyle = '#6b6250'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(-1, hy + 10); ctx.lineTo(0.5, hy + 19.5); ctx.lineTo(5, hy + 12.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(10.5, hy + 12); ctx.lineTo(13.5, hy + 20.5); ctx.lineTo(16.5, hy + 10.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#26301a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(1, hy + 12); ctx.lineTo(12, hy + 12.5); ctx.stroke();
-  // Corona de hierro y oro.
+  // Iron and gold crown.
   ctx.fillStyle = '#d9a73f'; ctx.strokeStyle = '#4b300c'; ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(-14, hy - 9); ctx.lineTo(-15, hy - 22); ctx.lineTo(-8, hy - 15); ctx.lineTo(-3, hy - 26); ctx.lineTo(3, hy - 16);
@@ -449,7 +449,7 @@ function drawBoss(ctx, e, time) {
   ctx.strokeStyle = 'rgba(255,244,200,0.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-12, hy - 12); ctx.quadraticCurveTo(1, hy - 15, 16, hy - 11); ctx.stroke();
   dot(ctx, -4, hy - 12, 1.8, enraged ? '#ff6a5a' : '#b56bff'); dot(ctx, 10, hy - 12, 2.1, enraged ? '#ff6a5a' : '#b56bff'); dot(ctx, 2, hy - 22, 1.8, '#ffe9a8');
 
-  // Brazo derecho y arma.
+  // Right arm and weapon.
   const anim = { cleave: [-0.78, -2.4, 0.55], fan: [-0.78, -1.45, -0.2], summon: [-0.78, -2.85, -2.6] }[e.attackKind] || [-0.78, -2.3, 0.5];
   let ang = anim[0];
   if (e.state === 'attack' && e.windupT > 0) ang = lerp(anim[0], anim[1], raise);
@@ -466,7 +466,7 @@ function drawBoss(ctx, e, time) {
 }
 
 // ------------------------------------------------------------
-// API pública
+// Public API
 // ------------------------------------------------------------
 export function enemyHeight(type) {
   return type === 'boss' ? 96 : type === 'orc' ? 58 : type === 'skeleton' ? 52 : 36;
@@ -484,7 +484,7 @@ export function drawEnemySprite(ctx, gx, gy, e, time) {
   if (deadK > 0) ctx.scale(1, Math.max(0.2, 1 - deadK * 0.55));
   shadow(ctx, shadowR[0], shadowR[1], 0.46 * (1 - deadK * 0.6));
   if (e.type === 'boss') {
-    // Aura necromántica bajo el jefe.
+    // Necromantic aura under the boss.
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const pulse = 0.55 + 0.25 * Math.sin(time * 3.2);
@@ -496,7 +496,7 @@ export function drawEnemySprite(ctx, gx, gy, e, time) {
     ctx.beginPath(); ctx.ellipse(0, 2, 31, 15.5, 0, 0, TAU); ctx.stroke();
     ctx.restore();
   }
-  // El destello de golpe se hace con una superposición aditiva (ctx.filter es muy lento en rasterizado por software).
+  // The hit flash is done with an additive overlay (ctx.filter is very slow under software rasterization).
   if (e.type === 'goblin') drawGoblin(ctx, e, time);
   else if (e.type === 'orc') drawOrc(ctx, e, time);
   else if (e.type === 'skeleton') drawSkeleton(ctx, e, time);
@@ -509,7 +509,7 @@ export function drawEnemySprite(ctx, gx, gy, e, time) {
   }
   ctx.restore();
 
-  // Barra de vida local y aviso de alerta (espacio sin voltear).
+  // Local health bar and alert marker (unflipped space).
   if (e.state !== 'dead' && !e.isBoss && e.hp < e.maxHp) {
     const w = e.type === 'orc' ? 38 : 30;
     const y = gy - enemyHeight(e.type) - 8;
@@ -526,11 +526,11 @@ export function drawEnemySprite(ctx, gx, gy, e, time) {
     ctx.fillText('!', gx, y + 0.5);
   }
   if (e.isBoss && e.state !== 'dead' && e.state !== 'alert') {
-    // Pequeño rótulo bajo el jefe.
+    // Small label under the boss.
     ctx.save();
     ctx.font = '700 10px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; rrect(ctx, gx - 58, gy + 14, 116, 15, 4); ctx.fill();
-    ctx.fillStyle = '#f2d8c2'; ctx.fillText(e.enraged ? '¡ENFURECIDO!' : 'REY ORCO NIGROMANTE', gx, gy + 22);
+    ctx.fillStyle = '#f2d8c2'; ctx.fillText(e.enraged ? 'ENRAGED!' : 'ORC NECROMANCER KING', gx, gy + 22);
     ctx.restore();
   }
 }

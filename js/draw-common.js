@@ -1,4 +1,4 @@
-// Utilidades de dibujo compartidas por los sprites procedurales.
+// Drawing helpers shared by the procedural sprites.
 import { TAU, clamp } from './utils.js';
 
 export function rrect(ctx, x, y, w, h, r) {

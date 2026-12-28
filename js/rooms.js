@@ -1,10 +1,10 @@
-// Salas: avisos e interacción (cofres y escaleras), descenso de planta, jefe y transiciones.
+// Rooms: prompts and interaction (chests and stairs), floor descent, boss and transitions.
 import { TAU } from './utils.js';
 import { FLOORS, markRoomDiscovered } from './dungeon.js';
 import { createPickup } from './entities.js';
 import { alertRoom } from './ai.js';
 
-// Se instalan en Game.prototype desde game.js (ver el final de ese archivo).
+// Installed on Game.prototype from game.js (see the end of that file).
 export const roomMethods = {
   updatePrompt() {
     const hero = this.hero, d = this.dungeon;
@@ -22,11 +22,11 @@ export const roomMethods = {
         if (dd < 1.8 && (st.active || dd < 1.25 || bestD > 1.05)) best = { kind: 'stairs', st };
       }
       if (best) {
-        if (best.kind === 'chest') text = 'Abrir cofre';
+        if (best.kind === 'chest') text = 'Open chest';
         else if (best.st.active) {
           const next = FLOORS[this.floorIdx + 1];
-          text = next ? `Descender a la planta ${next.roman} — ${next.name}` : 'Descender';
-        } else text = 'Escaleras selladas: limpia la sala';
+          text = next ? `Descend to Floor ${next.roman} — ${next.name}` : 'Descend';
+        } else text = 'Sealed stairs: clear the room';
       }
     }
     this.ui.setPrompt(text);
@@ -43,7 +43,7 @@ export const roomMethods = {
       if (st.active) this.beginDescend();
       else {
         if (this.time - this.lastDeniedSfx > 0.4) { this.lastDeniedSfx = this.time; this.audio.play('sealed'); }
-        this.ui.toast('Las escaleras siguen <b>selladas</b>: acaba con los enemigos de esta sala.', 'warn', 2600);
+        this.ui.toast('The stairs are still <b>sealed</b>: finish off the enemies in this room.', 'warn', 2600);
       }
     }
   },
@@ -78,8 +78,8 @@ export const roomMethods = {
       this.audio.setScene('explore', this.floorIdx);
       this.ui.fade(false);
       const cfg = this.floorCfg;
-      this.ui.banner(`PLANTA ${cfg.roman} · ${cfg.num}/3`, cfg.name, 3000);
-      this.ui.toast('Recuperas algo de vida y <b>+1 poción</b> al descender.', 'good', 3200);
+      this.ui.banner(`FLOOR ${cfg.roman} · ${cfg.num}/3`, cfg.name, 3000);
+      this.ui.toast('You recover some health and gain <b>+1 potion</b> as you descend.', 'good', 3200);
       this.transition = null;
       this.state = 'playing';
       this.stateTime = 0;
@@ -95,11 +95,11 @@ export const roomMethods = {
     this.runStats.rooms++;
     const hasBoss = this.enemies.some(e => e.alive && e.roomId === rid && e.isBoss);
     alertRoom(this, rid, 0.28);
-    if (hasBoss) return; // onBossAlert se encarga del anuncio
+    if (hasBoss) return; // onBossAlert handles the announcement
     if (d.stairs && d.stairs.roomId === rid) {
-      this.ui.toast('Un aire gélido recorre la sala... las <b>escaleras</b> están cerca.', 'info', 3000);
+      this.ui.toast('An icy draft sweeps the room... the <b>stairs</b> are near.', 'info', 3000);
     } else if (room && !room.isSpawn) {
-      this.ui.toast('Los moradores de la sala <b>despiertan</b>.', 'warn', 1900);
+      this.ui.toast('The dwellers of this room <b>awaken</b>.', 'warn', 1900);
     }
   },
 
@@ -115,7 +115,7 @@ export const roomMethods = {
       if (st.kind === 'stairs' && !st.active) {
         st.active = true;
         this.audio.play('levelReady');
-        this.ui.toast('¡Las <b>escaleras</b> han despertado! Desciende cuando quieras (E).', 'level', 4200);
+        this.ui.toast('The <b>stairs</b> have awakened! Descend whenever you like (E).', 'level', 4200);
         const pot = createPickup('potion', st.x + 0.85, st.y - 0.65, { life: 150 });
         pot.vz = 5.5; pot.vx *= 0.4; pot.vy *= 0.4;
         if (!this.blocked(pot.x, pot.y, 0.12)) this.pickups.push(pot);
@@ -123,7 +123,7 @@ export const roomMethods = {
       }
       return;
     }
-    this.ui.toast('Sala despejada.', 'good', 1900);
+    this.ui.toast('Room cleared.', 'good', 1900);
     if (this.rng() < 0.42) {
       const pot = createPickup('potion', room.cx, room.cy, { life: 100 });
       if (!this.blocked(pot.x, pot.y, 0.15)) this.pickups.push(pot);
@@ -133,14 +133,14 @@ export const roomMethods = {
   onBossAlert(e) {
     this.audio.play('bossRoar');
     this.audio.setScene('boss', this.floorIdx);
-    this.ui.banner('GUARDIÁN DEL TRONO', e.name, 3500);
+    this.ui.banner('GUARDIAN OF THE THRONE', e.name, 3500);
     this.shake(11);
     this.updateObjective();
   },
 
   onBossEnrage(e) {
     this.audio.play('bossRoar');
-    this.ui.banner('¡FURIA FINAL!', 'Morgrath se entrega a la nigromancia', 2600);
+    this.ui.banner('FINAL FURY!', 'Morgrath gives himself to necromancy', 2600);
     this.shake(16);
     this.spawnShockwave(e.x, e.y, 2.9, '#ff6a5a');
     this.updateObjective();
@@ -161,7 +161,7 @@ export const roomMethods = {
         color: i % 3 === 0 ? '#ffd27a' : i % 3 === 1 ? '#d58aff' : '#9ce4ff', glow: true, rgb: i % 2 ? '190,100,255' : '255,200,120',
       });
     }
-    // Los secuaces restantes se deshacen en polvo.
+    // The remaining minions crumble to dust.
     for (const o of this.enemies) {
       if (o.alive && o !== e) {
         o.alive = false; o.hp = 0; o.state = 'dead'; o.deadT = 0; o.moving = false;
@@ -174,8 +174,8 @@ export const roomMethods = {
     for (const p of this.projectiles) p.alive = false;
     this.projectiles = [];
     this.victoryT = 2.6;
-    this.ui.banner('EL REY HA CAÍDO', 'La cripta se queda en silencio...', 2600);
-    this.ui.toast('<b>Morgrath</b> ha sido derrotado. Su ejército se deshace en polvo.', 'level', 3600);
+    this.ui.banner('THE KING HAS FALLEN', 'The crypt falls silent...', 2600);
+    this.ui.toast('<b>Morgrath</b> has been defeated. His army crumbles to dust.', 'level', 3600);
     this.updateObjective();
   }
 };

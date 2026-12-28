@@ -1,6 +1,6 @@
-// Motor de audio procedural con WebAudio. Sin archivos externos.
-// Todo está protegido con try/catch: si el navegador bloquea el audio, el juego sigue funcionando.
-const midi = (semi) => 73.42 * Math.pow(2, semi / 12); // D2 como raíz
+// Procedural WebAudio engine. No external files.
+// Everything is wrapped in try/catch: if the browser blocks audio, the game keeps working.
+const midi = (semi) => 73.42 * Math.pow(2, semi / 12); // D2 as the root
 
 export class AudioEngine {
   constructor() {
@@ -20,10 +20,10 @@ export class AudioEngine {
     this.timer = null;
     this.lastAlert = 0;
     this.chords = [
-      { root: 0, notes: [0, 3, 7, 12, 15, 12, 7, 3] },      // Re menor
-      { root: -4, notes: [0, 4, 7, 12, 16, 12, 7, 4] },     // Si bemol mayor
-      { root: 3, notes: [0, 4, 7, 12, 16, 12, 7, 4] },      // Fa mayor
-      { root: -2, notes: [0, 4, 7, 12, 16, 12, 7, 4] },     // Do mayor
+      { root: 0, notes: [0, 3, 7, 12, 15, 12, 7, 3] },      // D minor
+      { root: -4, notes: [0, 4, 7, 12, 16, 12, 7, 4] },     // B-flat major
+      { root: 3, notes: [0, 4, 7, 12, 16, 12, 7, 4] },      // F major
+      { root: -2, notes: [0, 4, 7, 12, 16, 12, 7, 4] },     // C major
     ];
   }
 
@@ -49,7 +49,7 @@ export class AudioEngine {
       this.musicBus = c.createGain(); this.musicBus.gain.value = 0.52; this.musicBus.connect(this.master);
       this.ambBus = c.createGain(); this.ambBus.gain.value = 0.62; this.ambBus.connect(this.master);
 
-      // Buffer de ruido blanco reutilizable.
+      // Reusable white-noise buffer.
       const len = Math.floor(c.sampleRate * 1.2);
       this.noiseBuf = c.createBuffer(1, len, c.sampleRate);
       const data = this.noiseBuf.getChannelData(0);
@@ -113,7 +113,7 @@ export class AudioEngine {
   _buildAmbient() {
     try {
       const c = this.ctx;
-      // Viento subterráneo: ruido filtrado con oscilación lenta.
+      // Underground wind: filtered noise with slow oscillation.
       const src = c.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
       const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 170; bp.Q.value = 0.7;
       const ng = c.createGain(); ng.gain.value = 0.055;
@@ -122,7 +122,7 @@ export class AudioEngine {
       const lfoG = c.createGain(); lfoG.gain.value = 55;
       lfo.connect(lfoG); lfoG.connect(bp.frequency); lfo.start();
 
-      // Zumbido grave (drone) en Re.
+      // Low drone in D.
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 210; lp.Q.value = 1.2;
       lp.connect(this.ambBus);
       const drone = (freq, type, g, detune = 0) => {
@@ -145,7 +145,7 @@ export class AudioEngine {
       const now = this.ctx.currentTime;
       if (this.nextTime < now - 0.25) this.nextTime = now + 0.05;
       const bpm = this.scene === 'boss' ? 112 : this.scene === 'menu' ? 70 : 88;
-      const stepDur = 30 / bpm; // corcheas
+      const stepDur = 30 / bpm; // eighth notes
       let guard = 0;
       while (this.nextTime < now + 0.24 && guard++ < 12) {
         this._scheduleStep(this.step, this.nextTime, stepDur);
@@ -161,7 +161,7 @@ export class AudioEngine {
     const idx = step % 8;
     const chord = this.chords[bar % 4];
     const trans = Math.pow(2, this.floor / 12);
-    const root = midi(chord.root) * 0.5 * trans; // una octava abajo para el bajo
+    const root = midi(chord.root) * 0.5 * trans; // one octave down for the bass
     const mb = this.musicBus;
     if (scene === 'menu') {
       if (idx === 0 || idx === 4) this._tone(root, 1.9, { type: 'sine', vol: 0.085, dest: mb, attack: 0.35, when: t });
@@ -178,7 +178,7 @@ export class AudioEngine {
       this._tone(n, 0.34, { type: 'triangle', vol: idx % 2 === 0 ? 0.038 : 0.025, dest: mb, when: t });
       if (idx === 0) this._tone(root * 8, 1.2, { type: 'sine', vol: 0.014, dest: mb, when: t, attack: 0.2 });
     } else if (scene === 'boss') {
-      // Bajo pulsante, arpegio tenso y percusión grave.
+      // Pulsing bass, tense arpeggio and deep percussion.
       this._tone(root * (idx % 4 === 2 ? 1.5 : 1), 0.26, { type: 'sawtooth', vol: idx % 2 === 0 ? 0.09 : 0.055, dest: mb, when: t, cutoff: 440 });
       const n = root * 4 * Math.pow(2, chord.notes[idx] / 12);
       this._tone(n, 0.22, { type: 'triangle', vol: 0.04, dest: mb, when: t });
@@ -186,7 +186,7 @@ export class AudioEngine {
       if (idx === 2 || idx === 6) this._noise(t, 0.07, { vol: 0.045, type: 'highpass', freq: 5200, dest: mb });
       if (idx === 0) this._tone(root * 8, 1.5, { type: 'sawtooth', vol: 0.014, dest: mb, when: t, attack: 0.3, cutoff: 900 });
     }
-    // Goteo ocasional de la cueva.
+    // Occasional cave drip.
     if (step % 16 === 11) {
       const f = 1100 + (bar % 3) * 140;
       this._tone(f, 0.22, { type: 'sine', vol: 0.022, to: f * 0.62, dest: this.ambBus, when: t + 0.05 });

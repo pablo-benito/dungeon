@@ -1,4 +1,4 @@
-// Fábricas de entidades: héroe, enemigos, proyectiles y objetos recogibles.
+// Entity factories: hero, enemies, projectiles and pickups.
 import { TAU, rand } from './utils.js';
 import { computeStats, xpForLevel } from './progression.js';
 
@@ -8,15 +8,15 @@ export const ENEMY_DEFS = {
     windup: 0.36, recover: 0.26, cooldown: 1.05, range: 1.12, knockbackRes: 0.95, turnRate: 9,
   },
   orc: {
-    name: 'Orco', hp: 82, damage: 15, speed: 2.02, radius: 0.41, xp: 26,
+    name: 'Orc', hp: 82, damage: 15, speed: 2.02, radius: 0.41, xp: 26,
     windup: 0.88, recover: 0.46, cooldown: 1.75, range: 1.5, aoeRadius: 1.48, knockbackRes: 0.32, turnRate: 4.5,
   },
   skeleton: {
-    name: 'Esqueleto arquero', hp: 38, damage: 10, speed: 2.55, radius: 0.33, xp: 19,
+    name: 'Skeleton archer', hp: 38, damage: 10, speed: 2.55, radius: 0.33, xp: 19,
     windup: 0.58, recover: 0.28, cooldown: 1.65, range: 6.3, projectileSpeed: 5.5, knockbackRes: 1.0, turnRate: 7,
   },
   boss: {
-    name: 'Morgrath, el Rey Orco Nigromante', hp: 760, damage: 25, speed: 2.12, radius: 0.62, xp: 260,
+    name: 'Morgrath, the Orc Necromancer King', hp: 760, damage: 25, speed: 2.12, radius: 0.62, xp: 260,
     windup: 0.95, recover: 0.5, cooldown: 1.25, range: 2.3, knockbackRes: 0.04, turnRate: 3.6,
   },
 };
@@ -74,7 +74,7 @@ export function createEnemy(spec, floorIdx, cfg, id, rng) {
   };
   if (isBoss) {
     e.state = 'idle';
-    e.phaseLabel = 'Señor de la Cripta';
+    e.phaseLabel = 'Lord of the Crypt';
     e.invulnerable = false;
   }
   return e;

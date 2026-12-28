@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Pruebas de estrés de Cripta de las Sombras (sin entradas reales, todo en la página).
+"""Stress tests for Crypt of Shadows (no real input, everything in the page).
 
-1. Generación procedural: 15 semillas × 3 plantas. Comprueba que la aparición,
-   las escaleras (o el jefe en la planta III), el portal y todos los cofres son
-   alcanzables por BFS, que hay enemigos y que ninguno nace en zona bloqueada.
-2. Simulación de IA: 4 semillas × 3 plantas × 420 pasos (7 s de juego a 60 Hz)
-   con todos los enemigos alertados y el héroe combatiendo en automático.
-   Comprueba que no hay excepciones, posiciones inválidas ni estados imposibles,
-   y que se ejercitan los estados chase/attack/recover/hurt/dead.
+1. Procedural generation: 15 seeds × 3 floors. Checks that the spawn point,
+   the stairs (or the boss on floor III), the portal and every chest are
+   reachable by BFS, that there are enemies and that none spawns in a blocked area.
+2. AI simulation: 4 seeds × 3 floors × 420 steps (7 s of play at 60 Hz)
+   with every enemy alerted and the hero fighting automatically.
+   Checks that there are no exceptions, invalid positions or impossible states,
+   and that the chase/attack/recover/hurt/dead states are exercised.
 
 Uso:
     python3 tools/tests/stress.py
@@ -23,10 +23,10 @@ from cdp import CDP, start_server, launch_chrome, stop_chrome
 from smoke import ROOT, Smoke
 
 SEEDS_GEN = [
-    'VALDROS-01', 'CRIPTAS', 'AAA', 'ZZZ-99', 'NOCHE', 'Hueso', 'morgrath', 'X1',
-    'SEMILLA-2026', 'Q', 'PRUEBA', 'LUNA', '7', 'SANGRE', '123456789012345678901234',
+    'VALDROS-01', 'CRYPTS', 'AAA', 'ZZZ-99', 'NIGHT', 'Bone', 'morgrath', 'X1',
+    'SEED-2026', 'Q', 'TEST', 'MOON', '7', 'BLOOD', '123456789012345678901234',
 ]
-SEEDS_AI = ['SIM-A', 'SIM-B', 'SIM-C', 'NOCHE']
+SEEDS_AI = ['SIM-A', 'SIM-B', 'SIM-C', 'NIGHT']
 
 JS_GENERATION = """(() => {
   const g = window.__game;
@@ -54,33 +54,33 @@ JS_GENERATION = """(() => {
         g.loadFloor(f); out.floors++;
         const d = g.dungeon, h = g.hero;
         const sx = Math.floor(d.spawn.x), sy = Math.floor(d.spawn.y);
-        if (d.tiles[sy * d.width + sx] !== 1) out.issues.push(seed + '/' + f + ': la aparición no es suelo');
+        if (d.tiles[sy * d.width + sx] !== 1) out.issues.push(seed + '/' + f + ': spawn is not floor');
         const seen = bfs(d, sx, sy);
         const checkTile = (name, tx, ty) => {
-          if (!seen[ty * d.width + tx]) out.issues.push(seed + '/' + f + ': ' + name + ' inalcanzable (' + tx + ',' + ty + ')');
+          if (!seen[ty * d.width + tx]) out.issues.push(seed + '/' + f + ': ' + name + ' unreachable (' + tx + ',' + ty + ')');
         };
         const st = d.stairs;
         if (f < 2) {
-          if (!st || st.kind !== 'stairs') out.issues.push(seed + '/' + f + ': sin escaleras');
-          else checkTile('escaleras', st.tx, st.ty);
+          if (!st || st.kind !== 'stairs') out.issues.push(seed + '/' + f + ': no stairs');
+          else checkTile('stairs', st.tx, st.ty);
         } else {
-          if (!d.boss) out.issues.push(seed + '/2: sin jefe');
+          if (!d.boss) out.issues.push(seed + '/2: no boss');
           else {
-            checkTile('jefe', Math.floor(d.boss.x), Math.floor(d.boss.y));
-            if (st.roomId !== d.boss.roomId) out.issues.push(seed + '/2: el portal no está en la sala del jefe');
-            if (!g.boss || !g.boss.isBoss) out.issues.push(seed + '/2: g.boss no apunta al jefe');
+            checkTile('boss', Math.floor(d.boss.x), Math.floor(d.boss.y));
+            if (st.roomId !== d.boss.roomId) out.issues.push(seed + '/2: the portal is not in the boss room');
+            if (!g.boss || !g.boss.isBoss) out.issues.push(seed + '/2: g.boss does not point to the boss');
             out.bossHp = g.boss ? g.boss.maxHp : 0;
           }
-          if (!st || st.kind !== 'portal') out.issues.push(seed + '/2: sin portal');
+          if (!st || st.kind !== 'portal') out.issues.push(seed + '/2: no portal');
         }
-        for (const ch of d.chests) checkTile('cofre', Math.floor(ch.x), Math.floor(ch.y));
+        for (const ch of d.chests) checkTile('chest', Math.floor(ch.x), Math.floor(ch.y));
         out.chests += d.chests.length;
-        if (d.chests.length < 1) out.issues.push(seed + '/' + f + ': sin cofres');
-        if (g.enemies.length < 8) out.issues.push(seed + '/' + f + ': pocos enemigos (' + g.enemies.length + ')');
+        if (d.chests.length < 1) out.issues.push(seed + '/' + f + ': no chests');
+        if (g.enemies.length < 8) out.issues.push(seed + '/' + f + ': too few enemies (' + g.enemies.length + ')');
         out.enemies += g.enemies.length;
         for (const e of g.enemies) {
-          if (g.blocked(e.x, e.y, e.radius * 0.8)) out.issues.push(seed + '/' + f + ': ' + e.type + ' en zona bloqueada');
-          if (e.roomId < 0) out.issues.push(seed + '/' + f + ': enemigo sin sala');
+          if (g.blocked(e.x, e.y, e.radius * 0.8)) out.issues.push(seed + '/' + f + ': ' + e.type + ' in a blocked area');
+          if (e.roomId < 0) out.issues.push(seed + '/' + f + ': enemy with no room');
         }
       } catch (err) {
         out.errors.push(seed + '/' + f + ': ' + ((err && err.stack) || err));
@@ -108,7 +108,7 @@ JS_AI = """(() => {
         for (let step = 0; step < 420; step++) {
           if (g.state === 'levelup') { out.levelups++; g.chooseUpgrade(0); }
           if (g.state !== 'playing') { out.earlyStops.push(seed + '/' + f + ':' + g.state); break; }
-          // Apunta al enemigo vivo más cercano y se acerca con teclas reales.
+          // Aims at the nearest living enemy and closes in with real keys.
           let best = null, bd = 1e9;
           for (const e of g.enemies) { if (!e.alive) continue; const dd = Math.hypot(e.x - h.x, e.y - h.y); if (dd < bd) { bd = dd; best = e; } }
           inp.keys.delete('KeyW'); inp.keys.delete('KeyA'); inp.keys.delete('KeyS'); inp.keys.delete('KeyD');
@@ -146,9 +146,9 @@ JS_AI = """(() => {
 
 
 async def amain(argv):
-    ap = argparse.ArgumentParser(description='Pruebas de estrés de Cripta de las Sombras.')
-    ap.add_argument('--url', help='URL completa del juego si ya tienes servidor')
-    ap.add_argument('--cdp-port', type=int, help='Puerto de un Chrome ya abierto con CDP')
+    ap = argparse.ArgumentParser(description='Stress tests for Crypt of Shadows.')
+    ap.add_argument('--url', help='Full game URL if you already have a server running')
+    ap.add_argument('--cdp-port', type=int, help='Port of an already open Chrome with CDP')
     args = ap.parse_args(argv)
 
     httpd = chrome = profile = c = None
@@ -169,52 +169,52 @@ async def amain(argv):
         t0 = time.monotonic()
 
         await c.navigate(url, wait=0.3)
-        await c.wait_for("window.__game && window.__game.state === 'menu'", timeout=12, desc='título cargado')
+        await c.wait_for("window.__game && window.__game.state === 'menu'", timeout=12, desc='title loaded')
         await asyncio.sleep(0.6)
-        # Un clic real en una zona vacía desbloquea el audio (igual que haría el jugador) para que el
-        # navegador no llene la consola de avisos de AudioContext al iniciar partidas por código.
+        # A real click on an empty area unlocks audio (just like a player would) so the
+        # browser does not flood the console with AudioContext warnings when starting runs from code.
         await c.click(40, 860)
         await asyncio.sleep(0.4)
         crashed = None
         try:
-            s.section(f'Generación procedural ({len(SEEDS_GEN)} semillas × 3 plantas)')
+            s.section(f'Procedural generation ({len(SEEDS_GEN)} seeds × 3 floors)')
             gen = await c.eval(JS_GENERATION % repr(SEEDS_GEN).replace("'", '"'))
-            s.check('Plantas generadas', gen['floors'] == len(SEEDS_GEN) * 3, f"{gen['floors']} plantas, {gen['enemies']} enemigos, {gen['chests']} cofres en total")
-            s.check('Sin excepciones generando', not gen['errors'], '; '.join(gen['errors'][:3]))
-            s.check('Aparición, escaleras/portal, jefe y cofres siempre alcanzables; enemigos en suelo libre',
-                    not gen['issues'], '; '.join(gen['issues'][:4]) or '0 incidencias')
+            s.check('Floors generated', gen['floors'] == len(SEEDS_GEN) * 3, f"{gen['floors']} floors, {gen['enemies']} enemies, {gen['chests']} chests in total")
+            s.check('No exceptions while generating', not gen['errors'], '; '.join(gen['errors'][:3]))
+            s.check('Spawn, stairs/portal, boss and chests always reachable; enemies on free floor',
+                    not gen['issues'], '; '.join(gen['issues'][:4]) or '0 issues')
 
-            s.section(f'Simulación de IA y combate ({len(SEEDS_AI)} semillas × 3 plantas × 420 pasos)')
+            s.section(f'AI and combat simulation ({len(SEEDS_AI)} seeds × 3 floors × 420 steps)')
             ai = await c.eval(JS_AI % repr(SEEDS_AI).replace("'", '"'))
             expected = len(SEEDS_AI) * 3 * 420
-            s.check('Pasos simulados sin paradas prematuras', ai['steps'] == expected and not ai['earlyStops'],
-                    f"{ai['steps']}/{expected} pasos" + (f", paradas: {ai['earlyStops'][:3]}" if ai['earlyStops'] else ''))
-            s.check('Sin excepciones durante la simulación', not ai['errors'], '; '.join(ai['errors'][:3]))
-            s.check('Sin posiciones ni vida inválidas (NaN/infinito)', ai['badPos'] == 0, f"{ai['badPos']} inválidas")
+            s.check('Simulated steps without early stops', ai['steps'] == expected and not ai['earlyStops'],
+                    f"{ai['steps']}/{expected} steps" + (f", stops: {ai['earlyStops'][:3]}" if ai['earlyStops'] else ''))
+            s.check('No exceptions during the simulation', not ai['errors'], '; '.join(ai['errors'][:3]))
+            s.check('No invalid positions or health (NaN/infinite)', ai['badPos'] == 0, f"{ai['badPos']} invalid")
             need = {'chase', 'attack', 'recover', 'dead'}
             seen_ok = need.issubset(set(ai['states']))
-            s.check('Estados de IA ejercitados', seen_ok and ai['kills'] > 0,
-                    ', '.join(f'{k}:{v}' for k, v in sorted(ai['states'].items())) + f" · bajas {ai['kills']}")
-            s.check('Subidas de nivel y proyectiles ejercitados', ai['levelups'] > 0 and ai['maxProj'] > 0,
-                    f"{ai['levelups']} subidas de nivel, hasta {ai['maxProj']} proyectiles simultáneos")
+            s.check('AI states exercised', seen_ok and ai['kills'] > 0,
+                    ', '.join(f'{k}:{v}' for k, v in sorted(ai['states'].items())) + f" · kills {ai['kills']}")
+            s.check('Level-ups and projectiles exercised', ai['levelups'] > 0 and ai['maxProj'] > 0,
+                    f"{ai['levelups']} level-ups, up to {ai['maxProj']} simultaneous projectiles")
         except Exception as err:
             crashed = err
             traceback.print_exc()
 
         errors = c.take_errors()
         warnings = c.take_warnings()
-        s.section('Consola del navegador')
-        s.check('Sin errores en la consola del navegador', not errors, '; '.join(f'{k}: {t}' for k, t in errors[:4]))
+        s.section('Browser console')
+        s.check('No errors in the browser console', not errors, '; '.join(f'{k}: {t}' for k, t in errors[:4]))
         if warnings:
-            print(f'  (avisos de consola, no bloqueantes: {len(warnings)})', flush=True)
+            print(f'  (console warnings, non-blocking: {len(warnings)})', flush=True)
 
         failed = [name for ok, name, _ in s.results if not ok]
-        print(f'\nResumen: {len(s.results) - len(failed)}/{len(s.results)} comprobaciones superadas en {time.monotonic() - t0:.1f} s', flush=True)
+        print(f'\nSummary: {len(s.results) - len(failed)}/{len(s.results)} checks passed in {time.monotonic() - t0:.1f} s', flush=True)
         if crashed is not None:
-            print(f'Fallo inesperado del script: {crashed}', flush=True)
+            print(f'Unexpected script failure: {crashed}', flush=True)
             return 2
         if failed:
-            print('Comprobaciones fallidas:', flush=True)
+            print('Failed checks:', flush=True)
             for name in failed:
                 print(f'  - {name}', flush=True)
             return 1

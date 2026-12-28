@@ -1,4 +1,4 @@
-// Indicadores de ataque en el suelo: conos, círculos de área, líneas de proyectil y runas de invocación.
+// Ground attack telegraphs: cones, area circles, projectile lines and summoning runes.
 import { HW, HH, TAU, clamp, isoX, isoY } from './utils.js';
 import { isFloor } from './dungeon.js';
 
@@ -27,7 +27,7 @@ function drawWedge(ctx, origin, ex, ey, dirX, dirY, reach, half, alpha, rgb = '2
   ctx.closePath();
   ctx.fillStyle = `rgba(${rgb},${0.08 + alpha * 0.22})`; ctx.fill();
   ctx.strokeStyle = `rgba(${rgb},${0.45 + alpha * 0.45})`; ctx.lineWidth = 1.8; ctx.stroke();
-  // Borde delantero resaltado.
+  // Highlighted leading edge.
   ctx.beginPath();
   for (let i = 0; i <= N; i++) {
     const a = base - half + (i / N) * half * 2;
@@ -41,7 +41,7 @@ function drawWedge(ctx, origin, ex, ey, dirX, dirY, reach, half, alpha, rgb = '2
 function drawCircleTelegraph(ctx, origin, cx, cy, radius, progress, time, rgb = '240,84,62') {
   const [sx, sy] = S(origin, cx, cy);
   const rx = radius * KX, ry = radius * KY;
-  // Leve elevación para que se lea sobre el suelo.
+  // Slight lift so it reads clearly over the floor.
   ctx.save();
   ctx.translate(sx, sy - 1);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(rx, ry));
@@ -52,14 +52,14 @@ function drawCircleTelegraph(ctx, origin, cx, cy, radius, progress, time, rgb = 
   ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fill();
   ctx.strokeStyle = `rgba(${rgb},0.9)`; ctx.lineWidth = 2.2;
   ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.stroke();
-  // Anillo interior que crece con el tiempo de carga.
+  // Inner ring that grows with charge time.
   ctx.strokeStyle = `rgba(255,205,160,${0.55 + 0.35 * progress})`; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(0, 0, rx * (0.2 + 0.8 * progress), ry * (0.2 + 0.8 * progress), 0, 0, TAU); ctx.stroke();
-  // Marca central.
+  // Centre mark.
   ctx.strokeStyle = `rgba(255,190,160,${0.5 + progress * 0.4})`; ctx.lineWidth = 1.6;
   const crx = 7, cry = 3.5;
   ctx.beginPath(); ctx.moveTo(-crx, 0); ctx.lineTo(crx, 0); ctx.moveTo(0, -cry); ctx.lineTo(0, cry); ctx.stroke();
-  // Sectores giratorios.
+  // Spinning sectors.
   ctx.setLineDash([8, 10]); ctx.lineDashOffset = -time * 22;
   ctx.strokeStyle = `rgba(${rgb},0.38)`; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.ellipse(0, 0, rx + 4, ry + 2, 0, 0, TAU); ctx.stroke();
@@ -76,7 +76,7 @@ function drawLineTelegraph(ctx, origin, x, y, dx, dy, len, progress, time, rgb =
   ctx.strokeStyle = `rgba(${rgb},${0.55 + progress * 0.35})`; ctx.lineWidth = width; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -time * 40;
   ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
   ctx.setLineDash([]);
-  // Punta de flecha.
+  // Arrowhead.
   const ang = Math.atan2(ey - sy, ex - sx);
   ctx.fillStyle = `rgba(235,220,255,${0.6 + progress * 0.35})`;
   ctx.beginPath();
@@ -107,7 +107,7 @@ export function drawTelegraphs(ctx, game, origin, time) {
         drawCircleTelegraph(ctx, origin, e.x, e.y, 2.55, p, time, e.enraged ? '255,74,64' : '214,72,96');
       } else if (e.attackKind === 'fan') {
         const base = Math.atan2(e.aimDirY, e.aimDirX);
-        // Cono de abanico.
+        // Fan cone.
         const [sx, sy] = S(origin, e.x, e.y);
         ctx.save();
         const half = 3 * 0.175;
@@ -135,7 +135,7 @@ export function drawTelegraphs(ctx, game, origin, time) {
           ctx.setLineDash([]);
           ctx.strokeStyle = `rgba(255,220,255,${0.5 + p * 0.4})`; ctx.lineWidth = 2.4;
           ctx.beginPath(); ctx.ellipse(0, 0, rx * (0.2 + 0.8 * p), ry * (0.2 + 0.8 * p), 0, 0, TAU); ctx.stroke();
-          // Estrella de invocación.
+          // Summoning star.
           ctx.beginPath();
           for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU * 2 / 5; const x = Math.cos(a) * rx * 0.5, y = Math.sin(a) * ry * 0.5; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
           ctx.closePath(); ctx.strokeStyle = `rgba(230,180,255,${0.35 + p * 0.5})`; ctx.lineWidth = 1.3; ctx.stroke();

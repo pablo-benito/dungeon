@@ -1,6 +1,6 @@
-// Núcleo del juego: construcción, escena de título, bucle principal, cámara y utilidades de mundo.
-// El resto de responsabilidades (partida, combate, botín y salas) vive en run.js, combat.js,
-// loot.js y rooms.js y se instala en Game.prototype al final de este archivo.
+// Game core: construction, title scene, main loop, camera and world utilities.
+// The other responsibilities (run, combat, loot and rooms) live in run.js, combat.js,
+// loot.js and rooms.js and are installed on Game.prototype at the end of this file.
 import {
   TAU, clamp, damp, makeRng, randomSeedString,
   isoX, isoY, invIsoX, invIsoY, shakeCamera,
@@ -55,7 +55,7 @@ export class Game {
   }
 
   // ============================================================
-  // Escena de título
+  // Title scene
   // ============================================================
   _menuCamTarget() {
     const hero = this.hero, w = this.renderer.w || 1280, h = this.renderer.h || 720;
@@ -93,7 +93,7 @@ export class Game {
     this.flags.dashReadyFlash = 0;
     this.flow = { dist: new Int16Array(d.width * d.height), queue: new Int32Array(d.width * d.height), ready: false, age: 0 };
     markRoomDiscovered(d, d.spawnRoom);
-    // Ilumina algunas salas cercanas para que el fondo del título tenga vida.
+    // Light up a few nearby rooms so the title backdrop feels alive.
     const others = d.rooms.filter(r => !r.isSpawn && !r.isStairs && !r.isBoss)
       .sort((a, b) => Math.hypot(a.cx - hero.x, a.cy - hero.y) - Math.hypot(b.cx - hero.x, b.cy - hero.y));
     for (const r of others.slice(0, 3)) markRoomDiscovered(d, r.id);
@@ -110,7 +110,7 @@ export class Game {
   updateMenu(dt) {
     this.menuT += dt;
     const hero = this.hero;
-    // El héroe observa la cripta y gira lentamente la espada.
+    // The hero watches the crypt and slowly turns the sword.
     const a = -0.62 + Math.sin(this.menuT * 0.4) * 0.5;
     hero.aimX = Math.cos(a); hero.aimY = Math.sin(a);
     hero.facing = (hero.aimX - hero.aimY) >= 0 ? 1 : -1;
@@ -119,7 +119,7 @@ export class Game {
     this.cam.x = damp(this.cam.x, ct.x + Math.sin(this.menuT * 0.22) * 14, 2.4, dt);
     this.cam.y = damp(this.cam.y, ct.y + Math.cos(this.menuT * 0.19) * 7, 2.4, dt);
     this.updateFx(dt);
-    // Brasas flotantes alrededor del héroe.
+    // Floating embers around the hero.
     if (Math.random() < dt * 7) {
       this.spawnParticle({
         x: hero.x + (Math.random() - 0.5) * 7, y: hero.y + (Math.random() - 0.5) * 6, z: 2 + Math.random() * 10,
@@ -131,7 +131,7 @@ export class Game {
   }
 
   // ============================================================
-  // Bucle principal
+  // Main loop
   // ============================================================
   update(dt) {
     this.time += dt;
@@ -150,7 +150,7 @@ export class Game {
   }
 
   // ============================================================
-  // Utilidades de mundo: colisiones, partículas, cámara
+  // World utilities: collisions, particles, camera
   // ============================================================
   blocked(x, y, r) {
     const d = this.dungeon, W = d.width, H = d.height, tiles = d.tiles;
@@ -262,7 +262,7 @@ export class Game {
   }
 
   // ============================================================
-  // Actualización principal de juego
+  // Main game update
   // ============================================================
   updateAim() {
     const hero = this.hero, input = this.input, w = this.renderer.w, h = this.renderer.h;
@@ -283,7 +283,7 @@ export class Game {
 
     this.updateAim();
 
-    // Temporizadores del héroe.
+    // Hero timers.
     hero.attackCd = Math.max(0, hero.attackCd - dt);
     hero.potionCd = Math.max(0, hero.potionCd - dt);
     hero.potionFlash = Math.max(0, hero.potionFlash - dt * 2.4);
@@ -299,14 +299,14 @@ export class Game {
       this.flags.dashReadyFlash = 0.4;
     }
 
-    // Movimiento (la entrada es horizontal/vertical en pantalla; se convierte al mundo isométrico).
+    // Movement (input is horizontal/vertical on screen; converted to the isometric world).
     const mv = input.moveVector();
     const moving = mv.x !== 0 || mv.y !== 0;
     const wmx = invIsoX(mv.x, mv.y), wmy = invIsoY(mv.x, mv.y);
     const wl = Math.hypot(wmx, wmy) || 1;
     const moveX = moving ? wmx / wl : 0, moveY = moving ? wmy / wl : 0;
 
-    // Esquiva con invulnerabilidad.
+    // Dash with invulnerability.
     if (input.consume('Space') && hero.dashCd <= 0 && hero.dashT <= 0) {
       let dx = moveX, dy = moveY;
       if (!moving) { dx = hero.aimX; dy = hero.aimY; }
@@ -348,10 +348,10 @@ export class Game {
     }
     hero.facing = (hero.aimX - hero.aimY) >= 0 ? 1 : -1;
 
-    // Poción.
+    // Potion.
     if (input.consume('KeyQ')) this.drinkPotion();
 
-    // Ataque.
+    // Attack.
     if ((input.mouse.down || input.mouse.clicked) && hero.attackCd <= 0 && hero.dashT <= 0) this.startSwing();
     if (hero.swingT > 0) {
       hero.swingT = Math.max(0, hero.swingT - dt);
@@ -361,10 +361,10 @@ export class Game {
       }
     }
 
-    // Interacción.
+    // Interaction.
     if (input.consume('KeyE')) this.tryInteract();
 
-    // Salas, niebla y campo de flujo.
+    // Rooms, fog and flow field.
     const rid = roomAt(d, Math.floor(hero.x), Math.floor(hero.y));
     if (rid >= 0 && !d.rooms[rid].discovered) this.onRoomDiscovered(rid);
     revealAround(d, hero.x, hero.y);
@@ -375,7 +375,7 @@ export class Game {
       this.flow.age = 0; this.flow.tx = htx; this.flow.ty = hty;
     }
 
-    // Enemigos.
+    // Enemies.
     updateEnemies(this, dt);
 
     if (this.state === 'playing') {
@@ -391,7 +391,7 @@ export class Game {
       return;
     }
 
-    // Subida de nivel (se acumula; si el jefe acaba de caer, la victoria tiene prioridad).
+    // Level-up (accumulates; if the boss just fell, victory takes priority).
     if (hero.xp >= hero.xpNext) {
       while (hero.xp >= hero.xpNext) {
         hero.xp -= hero.xpNext;
@@ -401,7 +401,7 @@ export class Game {
       }
     }
 
-    // Cuenta atrás de la victoria tras caer el jefe.
+    // Victory countdown after the boss falls.
     if (this.victoryT > 0) {
       this.victoryT -= dt;
       if (this.victoryT <= 0) { this.enterVictory(); return; }
@@ -414,8 +414,8 @@ export class Game {
   }
 }
 
-// Métodos repartidos por módulos: se definen como propiedades no enumerables del prototipo,
-// igual que si estuvieran escritos dentro de la clase.
+// Methods split across modules: defined as non-enumerable properties of the prototype,
+// just as if they were written inside the class.
 for (const methods of [runMethods, combatMethods, lootMethods, roomMethods]) {
   for (const [name, fn] of Object.entries(methods)) {
     Object.defineProperty(Game.prototype, name, { value: fn, writable: true, configurable: true });

@@ -1,6 +1,6 @@
-// Utilidades matemáticas, RNG determinista y proyección isométrica 2:1.
-export const HW = 32;       // media anchura de un rombo (64 px)
-export const HH = 16;       // media altura de un rombo (32 px)
+// Math helpers, deterministic RNG and 2:1 isometric projection.
+export const HW = 32;       // half-width of a diamond tile (64 px)
+export const HH = 16;       // half-height of a diamond tile (32 px)
 export const TW = 64;
 export const TH = 32;
 export const WALL_H = 34;
@@ -40,13 +40,13 @@ export function formatTime(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-// Proyección de coordenadas de mundo (en tiles) a pantalla isométrica (sin cámara).
+// Project world coordinates (in tiles) to the isometric screen (without camera).
 export function isoX(wx, wy) { return (wx - wy) * HW; }
 export function isoY(wx, wy) { return (wx + wy) * HH; }
 export function invIsoX(sx, sy) { return (sx / HW + sy / HH) * 0.5; }
 export function invIsoY(sx, sy) { return (sy / HH - sx / HW) * 0.5; }
 
-// RNG determinista por semilla (cyrb128 + sfc32 sería excesivo; xmur3 + mulberry32 es suficiente).
+// Deterministic seeded RNG (cyrb128 + sfc32 would be overkill; xmur3 + mulberry32 is enough).
 export function xmur3(str) {
   let h = 1779033703 ^ str.length;
   for (let i = 0; i < str.length; i++) {
@@ -80,7 +80,7 @@ export function makeRng(seedStr) {
   return mulberry32(h());
 }
 
-// Hash rápido y determinista para decoración de tiles.
+// Fast, deterministic hash for tile decoration.
 export function hash2(x, y, seed = 0) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -89,7 +89,7 @@ export function hash2(x, y, seed = 0) {
 }
 
 export function randomSeedString() {
-  const words = ['VALDROS', 'CRIPTA', 'SOMBRA', 'MORG', 'HESPER', 'NOCTUR', 'UMBRA', 'AULLIDO', 'RUBOR', 'CENIZA'];
+  const words = ['VALDROS', 'CRYPT', 'SHADOW', 'MORG', 'HESPER', 'NOCTUR', 'UMBRA', 'HOWL', 'CRIMSON', 'ASH'];
   const w = words[Math.floor(Math.random() * words.length)];
   return `${w}-${Math.floor(100 + Math.random() * 900)}`;
 }

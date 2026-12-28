@@ -1,4 +1,4 @@
-// Renderizador principal: composición con máscara de niebla, ordenación por profundidad, efectos y minimapa.
+// Main renderer: fog-mask compositing, depth sorting, effects and minimap.
 import { HW, HH, TW, TH, WALL_H, SLAB, TAU, clamp, isoX, isoY, invIsoX, invIsoY } from './utils.js';
 import { T_FLOOR, T_WALL, isDrawableWall, isFloor } from './dungeon.js';
 import { drawHeroSprite, drawHeroGhost } from './draw-hero.js';
@@ -41,7 +41,7 @@ export class Renderer {
     wc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     mc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // Rectángulo visible en coordenadas de tile.
+    // Visible rectangle in tile coordinates.
     let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
     for (const [px, py] of [[0, 0], [w, 0], [0, h], [w, h]]) {
       const sx = px - ox, sy = py - oy - HH;
@@ -77,7 +77,7 @@ export class Renderer {
       }
     }
 
-    // Composición: escenario completo -> máscara de lo explorado.
+    // Compositing: full level -> explored mask.
     wc.drawImage(d.cache, ox - d.cacheOriginX, oy - d.cacheOriginY);
     wc.setTransform(1, 0, 0, 1, 0, 0);
     wc.globalCompositeOperation = 'destination-in';
@@ -86,7 +86,7 @@ export class Renderer {
 
     ctx.drawImage(this.world, 0, 0, w, h);
 
-    // Oscurece pasillos explorados pero fuera de la luz actual.
+    // Darkens explored corridors that are outside the current light.
     if (dim.length) {
       ctx.save();
       ctx.beginPath();
@@ -129,7 +129,7 @@ export class Renderer {
     const a0 = cur - sign * trail, a1 = cur;
     const gx = origin.x + isoX(hero.x, hero.y), gy = origin.y + isoY(hero.x, hero.y) - 14;
     const N = 16;
-    // Sector de barrido.
+    // Sweep sector.
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(gx, gy);
@@ -140,7 +140,7 @@ export class Renderer {
     ctx.closePath();
     ctx.fillStyle = `rgba(255,226,170,${0.2 * fade})`;
     ctx.fill();
-    // Filo exterior brillante.
+    // Bright outer edge.
     ctx.beginPath();
     for (let i = 0; i <= N; i++) {
       const a = a0 + (a1 - a0) * (i / N), r = reach + 0.08 * Math.sin((i / N) * Math.PI);
@@ -148,7 +148,7 @@ export class Renderer {
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = `rgba(255,245,215,${0.85 * fade})`; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.stroke();
-    // Filo interior.
+    // Inner edge.
     ctx.beginPath();
     for (let i = 0; i <= N; i++) {
       const a = a0 + (a1 - a0) * (i / N), r = reach * 0.62;
@@ -156,7 +156,7 @@ export class Renderer {
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = `rgba(255,205,120,${0.36 * fade})`; ctx.lineWidth = 2; ctx.stroke();
-    // Destello en el borde de ataque.
+    // Flash along the attack edge.
     const ax = gx + (Math.cos(cur) - Math.sin(cur)) * HW * reach, ay = gy + (Math.cos(cur) + Math.sin(cur)) * HH * reach;
     ctx.globalCompositeOperation = 'lighter';
     glow(ctx, ax, ay, 22, '255,228,170', 0.45 * fade);
@@ -185,7 +185,7 @@ export class Renderer {
     const heroGX = ox + isoX(hero.x, hero.y), heroGY = oy + isoY(hero.x, hero.y);
     const onScreen = (x, y, m = 130) => x > -m && x < w + m && y > -m - 40 && y < h + m;
 
-    // Luces ambientales y de antorchas (sobre el suelo, bajo las entidades).
+    // Ambient and torch lights (above the floor, below the entities).
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     if (!hero.dead || g.state === 'menu') {
@@ -201,16 +201,16 @@ export class Renderer {
     }
     ctx.restore();
 
-    // Indicadores de ataque enemigo en el suelo.
+    // Enemy attack telegraphs on the ground.
     if (g.state !== 'menu') drawTelegraphs(ctx, g, origin, time);
 
-    // Estelas del dash.
+    // Dash afterimages.
     for (const tr of hero.trail || []) {
       const a = clamp(tr.life / tr.max, 0, 1) * 0.42;
       drawHeroGhost(ctx, ox + isoX(tr.x, tr.y), oy + isoY(tr.x, tr.y), a, tr.face || 1);
     }
 
-    // Lista ordenada por profundidad (y-sorting).
+    // List sorted by depth (y-sorting).
     const list = [];
     for (const p of d.props) if (d.explored[p.ty * W + p.tx]) list.push({ d: p.x + p.y, kind: 'prop', o: p });
     for (const c of d.chests) if (d.explored[c.ty * W + c.tx]) list.push({ d: c.x + c.y, kind: 'chest', o: c });
@@ -248,17 +248,17 @@ export class Renderer {
       else if (it.kind === 'hero') drawHeroSprite(ctx, gx, gy, hero, time);
     }
 
-    // Proyectiles.
+    // Projectiles.
     for (const p of g.projectiles) {
       if (!p.alive) continue;
       const gx = ox + isoX(p.x, p.y), gy = oy + isoY(p.x, p.y) - 14;
       if (onScreen(gx, gy)) drawProjectileSprite(ctx, gx, gy, p, time);
     }
 
-    // Tajo del héroe.
+    // Hero slash.
     if (g.state !== 'menu') this._drawSlash(ctx, origin, hero);
 
-    // Partículas.
+    // Particles.
     for (const p of g.particles) {
       const k = clamp(p.life / p.max, 0, 1);
       const gx = ox + isoX(p.x, p.y), gy = oy + isoY(p.x, p.y) - (p.z || 0);
@@ -286,7 +286,7 @@ export class Renderer {
     }
     ctx.globalAlpha = 1;
 
-    // Números flotantes de daño y curación.
+    // Floating damage and healing numbers.
     for (const n of g.numbers) {
       const k = clamp(n.age / n.life, 0, 1);
       const rise = 34 * (1 - Math.pow(1 - k, 2));
@@ -302,7 +302,7 @@ export class Renderer {
       ctx.restore();
     }
 
-    // Viñeta roja por daño o vida baja.
+    // Red vignette for damage or low health.
     if (g.state !== 'menu') {
       const hpRatio = hero.stats ? hero.hp / hero.stats.maxHp : 1;
       let red = hero.hurtFlash > 0 ? hero.hurtFlash * 1.1 : 0;
@@ -315,7 +315,7 @@ export class Renderer {
       }
     }
 
-    // Retícula de apuntado.
+    // Aim reticle.
     if (g.state === 'playing' && g.input && g.input.hasPointer) {
       const mx = g.input.mouse.x, my = g.input.mouse.y;
       ctx.save();
@@ -346,7 +346,7 @@ export class Renderer {
     const pad = 12;
     const sc = Math.min((size - pad * 2) / W, (size - pad * 2) / H);
     const offX = (size - W * sc) / 2, offY = (size - H * sc) / 2;
-    // Suelo explorado.
+    // Explored floor.
     for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
       const i = ty * W + tx;
       if (!d.explored[i] || d.tiles[i] !== T_FLOOR) continue;
@@ -359,13 +359,13 @@ export class Renderer {
       ctx.fillRect(offX + tx * sc - 0.25, offY + ty * sc - 0.25, sc + 0.7, sc + 0.7);
     }
     ctx.globalAlpha = 1;
-    // Cofres en salas descubiertas.
+    // Chests in discovered rooms.
     for (const c of d.chests) {
       if (!c.opened && d.explored[c.ty * W + c.tx]) {
         ctx.fillStyle = '#e1ab50'; ctx.fillRect(offX + c.x * sc - 1.8, offY + c.y * sc - 1.8, 3.6, 3.6);
       }
     }
-    // Escaleras / portal.
+    // Stairs / portal.
     if (d.stairs) {
       const st = d.stairs;
       if (d.explored[st.ty * W + st.tx] && (st.kind !== 'portal' || st.active)) {
@@ -377,7 +377,7 @@ export class Renderer {
         ctx.restore();
       }
     }
-    // Enemigos alertados.
+    // Alerted enemies.
     for (const e of game.enemies) {
       if (!e.alive || !e.alerted) continue;
       const tx = clamp(Math.floor(e.x), 0, W - 1), ty = clamp(Math.floor(e.y), 0, H - 1);
@@ -388,7 +388,7 @@ export class Renderer {
       ctx.beginPath(); ctx.arc(x, y, (e.isBoss ? 3.8 : 1.9) * pulse + 0.4, 0, TAU); ctx.fill();
       if (e.isBoss) { ctx.strokeStyle = '#ffd0ff'; ctx.lineWidth = 1; ctx.stroke(); }
     }
-    // Jugador.
+    // Player.
     const hero = game.hero;
     const px = offX + hero.x * sc, py = offY + hero.y * sc;
     const ang = Math.atan2(hero.aimY, hero.aimX);
@@ -398,7 +398,7 @@ export class Renderer {
     ctx.fillStyle = '#fff3d0'; ctx.strokeStyle = '#3a2409'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(5.4, 0); ctx.lineTo(-3.2, -3.4); ctx.lineTo(-1.4, 0); ctx.lineTo(-3.2, 3.4); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
-    // Marco.
+    // Frame.
     ctx.strokeStyle = 'rgba(229,169,68,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, size - 1, size - 1);
   }
 }

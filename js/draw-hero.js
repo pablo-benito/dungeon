@@ -1,4 +1,4 @@
-// Héroe procedural: capa carmesí, coraza de acero, escudo y espada que sigue el apuntado.
+// Procedural hero: crimson cape, steel cuirass, shield and a sword that follows the aim.
 import { HW, HH, TAU, clamp, lerp } from './utils.js';
 import { shadow, rrect, glow } from './draw-common.js';
 
@@ -8,7 +8,7 @@ const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 function drawSword(ctx, angle, len = 34) {
   ctx.save();
   ctx.rotate(angle);
-  // Hoja.
+  // Blade.
   const bg = ctx.createLinearGradient(0, -3, 0, 3);
   bg.addColorStop(0, '#f4f7fc'); bg.addColorStop(0.45, '#c3ccdb'); bg.addColorStop(1, '#7b869a');
   ctx.fillStyle = bg; ctx.strokeStyle = 'rgba(8,10,16,0.8)'; ctx.lineWidth = 1.2;
@@ -17,7 +17,7 @@ function drawSword(ctx, angle, len = 34) {
   ctx.fill(); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 0.9;
   ctx.beginPath(); ctx.moveTo(8, -1); ctx.lineTo(len - 9, -0.7); ctx.stroke();
-  // Guarda y empuñadura.
+  // Guard and hilt.
   ctx.fillStyle = '#e2ab45'; ctx.strokeStyle = '#4a2f10'; ctx.lineWidth = 1;
   rrect(ctx, 2.5, -7.5, 4, 15, 1.6); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#4c3320'; rrect(ctx, -7, -2, 10, 4, 1.5); ctx.fill();
@@ -52,7 +52,7 @@ export function drawHeroSprite(ctx, gx, gy, hero, time) {
   ctx.scale(face, 1);
   ctx.translate(0, bob * 0.35);
 
-  // Capa carmesí ondeante.
+  // Billowing crimson cape.
   const wave = Math.sin(time * 5 + (hero.walkPhase || 0)) * 2.2 + (moving ? 2.5 : 0);
   const cg = ctx.createLinearGradient(-16, -32, 2, -4);
   cg.addColorStop(0, '#a63233'); cg.addColorStop(0.6, '#7c2228'); cg.addColorStop(1, '#50151c');
@@ -62,7 +62,7 @@ export function drawHeroSprite(ctx, gx, gy, hero, time) {
   ctx.lineTo(-14 - wave * 0.8, -5); ctx.lineTo(-10 - wave * 0.5, -9); ctx.lineTo(-6, -5);
   ctx.lineTo(-1, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Piernas y botas.
+  // Legs and boots.
   const legA = ws * 3.2, legB = -ws * 3.2;
   for (const [lx, off] of [[-5.5, legA], [3.2, legB]]) {
     ctx.fillStyle = '#3e4658'; rrect(ctx, lx, -17 + bob * 0.2, 5.6, 12, 2.2); ctx.fill();
@@ -70,26 +70,26 @@ export function drawHeroSprite(ctx, gx, gy, hero, time) {
     ctx.fillStyle = '#33241a'; rrect(ctx, lx - 1.2 + off * 0.4, -6 + Math.max(0, off * 0.5), 8, 5.8, 2); ctx.fill();
   }
 
-  // Faldón acolchado.
+  // Padded skirt.
   ctx.fillStyle = '#6f2429'; ctx.strokeStyle = 'rgba(20,8,10,0.7)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(-10, -19); ctx.lineTo(9, -19); ctx.lineTo(11, -11); ctx.lineTo(4, -14); ctx.lineTo(0, -10); ctx.lineTo(-5, -14); ctx.lineTo(-11, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Torso / coraza.
+  // Torso / cuirass.
   const tg = ctx.createLinearGradient(-11, -34, 10, -16);
   tg.addColorStop(0, '#98a5bf'); tg.addColorStop(0.5, '#6f7c97'); tg.addColorStop(1, '#444e65');
   ctx.fillStyle = tg; ctx.strokeStyle = '#1a1f2c'; ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(-11, -32); ctx.quadraticCurveTo(0, -37, 10, -32); ctx.lineTo(9, -20);
   ctx.quadraticCurveTo(0, -15, -10, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // Luz de la coraza.
+  // Cuirass highlight.
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(-6, -31); ctx.quadraticCurveTo(-2, -32.5, 2, -31); ctx.stroke();
-  // Correa y hebilla.
+  // Strap and buckle.
   ctx.fillStyle = '#3a2718'; rrect(ctx, -10, -22, 19, 4, 1.5); ctx.fill();
   ctx.fillStyle = '#e3ad48'; ctx.beginPath(); ctx.arc(0, -20, 2.5, 0, TAU); ctx.fill();
   ctx.strokeStyle = '#5b3a12'; ctx.lineWidth = 0.8; ctx.stroke();
 
-  // Escudo en el brazo adelantado.
+  // Shield on the forward arm.
   ctx.save();
   ctx.translate(-10.5, -23); ctx.rotate(-0.12);
   ctx.fillStyle = '#2c3345'; ctx.strokeStyle = '#d9b15e'; ctx.lineWidth = 2;
@@ -98,7 +98,7 @@ export function drawHeroSprite(ctx, gx, gy, hero, time) {
   ctx.fillStyle = '#e3ad48'; ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, TAU); ctx.fill();
   ctx.restore();
 
-  // Hombreras.
+  // Pauldrons.
   for (const sx of [-9, 9]) {
     const g = ctx.createRadialGradient(sx - 1.5, -33, 0.5, sx, -31, 7);
     g.addColorStop(0, '#c5cfdf'); g.addColorStop(1, '#505b74');
@@ -107,11 +107,11 @@ export function drawHeroSprite(ctx, gx, gy, hero, time) {
     ctx.fillStyle = '#e0aa47'; ctx.beginPath(); ctx.arc(sx + (sx < 0 ? -2 : 2), -33, 1.2, 0, TAU); ctx.fill();
   }
 
-  // Cabeza y capucha.
+  // Head and hood.
   const hx = 1.2, hy = -41.5 + bob * 0.25;
   ctx.fillStyle = '#d9a982'; ctx.beginPath(); ctx.arc(hx, hy, 7.2, 0, TAU); ctx.fill();
   ctx.fillStyle = '#b98865'; ctx.beginPath(); ctx.arc(hx + 2.8, hy + 1.5, 5.4, -0.4, 1.5); ctx.fill();
-  // Capucha de cuero azulada.
+  // Blue leather hood.
   const hg = ctx.createLinearGradient(hx - 8, hy - 9, hx + 6, hy + 2);
   hg.addColorStop(0, '#3b4760'); hg.addColorStop(1, '#1e2535');
   ctx.fillStyle = hg; ctx.strokeStyle = '#10141e'; ctx.lineWidth = 1.3;
@@ -121,14 +121,14 @@ export function drawHeroSprite(ctx, gx, gy, hero, time) {
   ctx.quadraticCurveTo(hx - 5, hy + 0.5, hx - 8.2, hy + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.1;
   ctx.beginPath(); ctx.moveTo(hx - 5.5, hy - 4); ctx.quadraticCurveTo(hx - 2, hy - 7, hx + 2.5, hy - 7); ctx.stroke();
-  // Ojos.
+  // Eyes.
   ctx.fillStyle = '#ffd46e'; ctx.beginPath(); ctx.arc(hx + 1.2, hy, 1.05, 0, TAU); ctx.arc(hx + 5.2, hy, 1.05, 0, TAU); ctx.fill();
-  // Pañuelo carmesí.
+  // Crimson scarf.
   ctx.fillStyle = '#b33a36'; ctx.strokeStyle = 'rgba(30,8,10,0.7)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(-7, -35.5); ctx.quadraticCurveTo(0, -32.5, 8, -35); ctx.lineTo(6.5, -31.5); ctx.quadraticCurveTo(0, -29.5, -7.5, -32); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 
-  // Espada (en espacio de pantalla, sin voltear, para que apunte al ratón).
+  // Sword (in screen space, unflipped, so it points at the mouse).
   let swordAngle;
   if (swinging) {
     const p = easeOut(clamp(1 - hero.swingT / hero.swingDur, 0, 1));
@@ -146,11 +146,11 @@ export function drawHeroSprite(ctx, gx, gy, hero, time) {
   drawSword(ctx, swordAngle);
   ctx.restore();
 
-  // Mano enguantada sobre la espada.
+  // Gloved hand on the sword.
   ctx.fillStyle = '#3b2a1c'; ctx.beginPath(); ctx.arc(handX, handY, 3.3, 0, TAU); ctx.fill();
   ctx.fillStyle = '#d7a640'; ctx.beginPath(); ctx.arc(handX - 0.6, handY - 0.8, 1.2, 0, TAU); ctx.fill();
 
-  // Destello de daño recibido.
+  // Damage-taken flash.
   if (hero.hurtFlash > 0) {
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha *= Math.min(1, hero.hurtFlash * 4);
@@ -160,7 +160,7 @@ export function drawHeroSprite(ctx, gx, gy, hero, time) {
   ctx.restore();
 }
 
-// Silueta simple para las estelas del dash.
+// Simple silhouette for dash afterimages.
 export function drawHeroGhost(ctx, gx, gy, alpha, face) {
   ctx.save();
   ctx.globalAlpha = alpha;

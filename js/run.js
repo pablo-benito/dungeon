@@ -1,4 +1,4 @@
-// Ciclo de partida: inicio, carga de plantas, objetivo, pausa, victoria/derrota y subidas de nivel.
+// Run lifecycle: start, floor loading, objective, pause, victory/defeat and level-ups.
 import {
   TAU, makeRng, randomSeedString, isoX, isoY, formatTime,
 } from './utils.js';
@@ -7,7 +7,7 @@ import { createHero, recalcHero, createEnemy } from './entities.js';
 import { rollUpgrades, SLOT_LABEL, UPGRADE_BY_ID } from './progression.js';
 import { computeFlow } from './ai.js';
 
-// Se instalan en Game.prototype desde game.js (ver el final de ese archivo).
+// Installed on Game.prototype from game.js (see the end of that file).
 export const runMethods = {
   startRun(seed) {
     let clean = String(seed || '').trim().toUpperCase().replace(/\s+/g, '-').replace(/[^A-Z0-9\-_]/g, '').slice(0, 24);
@@ -32,7 +32,7 @@ export const runMethods = {
     this.ui.updateHud(this);
     this.audio.setScene('explore', 0);
     const cfg = this.floorCfg;
-    this.ui.banner(`PLANTA ${cfg.roman} · ${cfg.num}/3`, cfg.name, 2900);
+    this.ui.banner(`FLOOR ${cfg.roman} · ${cfg.num}/3`, cfg.name, 2900);
   },
 
   loadFloor(floorIdx) {
@@ -76,13 +76,13 @@ export const runMethods = {
     let text;
     if (d.boss) {
       const b = this.boss;
-      if (b && !b.alive) text = 'Morgrath ha caído. La cripta guarda silencio.';
-      else if (b && b.alerted) text = 'Derrota a Morgrath, el Rey Orco Nigromante.';
-      else text = 'Encuentra el Trono de Huesos y acaba con Morgrath.';
+      if (b && !b.alive) text = 'Morgrath has fallen. The crypt falls silent.';
+      else if (b && b.alerted) text = 'Defeat Morgrath, the Orc Necromancer King.';
+      else text = 'Find the Throne of Bones and put an end to Morgrath.';
     } else if (d.stairs && d.stairs.active) {
-      text = 'Las escaleras arden: desciende a la siguiente planta (E).';
+      text = 'The stairs are burning: descend to the next floor (E).';
     } else {
-      text = 'Encuentra las escaleras y limpia su sala.';
+      text = 'Find the stairs and clear their room.';
     }
     if (text !== this.objective) {
       this.objective = text;
@@ -167,21 +167,21 @@ export const runMethods = {
   toggleMute() {
     const muted = this.audio.toggleMute();
     this.ui.setMuted(muted);
-    try { localStorage.setItem('cripta-muted', muted ? '1' : '0'); } catch (err) { /* sin almacenamiento */ }
+    try { localStorage.setItem('cripta-muted', muted ? '1' : '0'); } catch (err) { /* no storage */ }
     return muted;
   },
 
   statsList() {
     const h = this.hero, rs = this.runStats || {};
     const stats = [
-      { label: 'Tiempo', value: formatTime(rs.time || 0) },
-      { label: 'Planta', value: `${this.floorCfg.roman} · ${this.floorCfg.name}` },
-      { label: 'Nivel', value: `${h.level}`, cls: 'gold' },
-      { label: 'Bajas', value: `${rs.kills || 0}` },
-      { label: 'Daño infligido', value: `${Math.round(h.damageDealtTotal || 0)}` },
-      { label: 'Daño recibido', value: `${Math.round(rs.damageTaken || 0)}`, cls: 'danger' },
-      { label: 'Monedas', value: `${h.coins}`, cls: 'gold' },
-      { label: 'Semilla', value: this.seed },
+      { label: 'Time', value: formatTime(rs.time || 0) },
+      { label: 'Floor', value: `${this.floorCfg.roman} · ${this.floorCfg.name}`, cls: 'wide' },
+      { label: 'Level', value: `${h.level}`, cls: 'gold' },
+      { label: 'Kills', value: `${rs.kills || 0}` },
+      { label: 'Damage dealt', value: `${Math.round(h.damageDealtTotal || 0)}` },
+      { label: 'Damage taken', value: `${Math.round(rs.damageTaken || 0)}`, cls: 'danger' },
+      { label: 'Coins', value: `${h.coins}`, cls: 'gold' },
+      { label: 'Seed', value: this.seed },
     ];
     return stats;
   },
@@ -191,13 +191,13 @@ export const runMethods = {
     const parts = [];
     for (const slot of ['weapon', 'armor', 'trinket']) {
       const it = e[slot];
-      parts.push(it ? `<span style="color:${it.color}">${it.name}</span>` : `<span style="color:#8b8f9c">sin ${SLOT_LABEL[slot].toLowerCase()}</span>`);
+      parts.push(it ? `<span style="color:${it.color}">${it.name}</span>` : `<span style="color:#8b8f9c">no ${SLOT_LABEL[slot].toLowerCase()}</span>`);
     }
-    const ups = Object.entries(h.upgrades).map(([id, n]) => `${UPGRADE_BY_ID[id] ? UPGRADE_BY_ID[id].name : id} ×${n}`).join(', ') || 'ninguna';
+    const ups = Object.entries(h.upgrades).map(([id, n]) => `${UPGRADE_BY_ID[id] ? UPGRADE_BY_ID[id].name : id} ×${n}`).join(', ') || 'none';
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-    return `<b>Equipo final:</b> ${parts.join(' · ')}<br>` +
-      `<b>Botín:</b> ${plural(rs.chests || 0, 'cofre abierto', 'cofres abiertos')} · ${plural(rs.items || 0, 'reliquia hallada', 'reliquias halladas')} · ${plural(rs.kills || 0, 'enemigo abatido', 'enemigos abatidos')}<br>` +
-      `<b>Mejoras:</b> ${ups}`;
+    return `<b>Final gear:</b> ${parts.join(' · ')}<br>` +
+      `<b>Loot:</b> ${plural(rs.chests || 0, 'chest opened', 'chests opened')} · ${plural(rs.items || 0, 'relic found', 'relics found')} · ${plural(rs.kills || 0, 'enemy slain', 'enemies slain')}<br>` +
+      `<b>Upgrades:</b> ${ups}`;
   },
 
   enterVictory() {
@@ -214,7 +214,7 @@ export const runMethods = {
     try {
       const prev = Number(localStorage.getItem('cripta-wins') || 0) + 1;
       localStorage.setItem('cripta-wins', String(prev));
-    } catch (err) { /* sin almacenamiento */ }
+    } catch (err) { /* no storage */ }
   },
 
   die() {
@@ -236,9 +236,9 @@ export const runMethods = {
     this.ui.setPrompt('');
     this.ui.updateHud(this);
     const texts = [
-      'La cripta reclama a un héroe más. Pero las sombras recuerdan tu nombre.',
-      'Tu antorcha se apaga entre los huesos de Valdros. Otro intentará lo que tú no pudiste.',
-      'Morgrath ríe en la oscuridad. Levántate y arrebátale su trono.',
+      'The crypt claims one more hero. But the shadows remember your name.',
+      'Your torch gutters out among the bones of Valdros. Another will try what you could not.',
+      'Morgrath laughs in the dark. Rise and tear the throne from him.',
     ];
     this.ui.showDefeat(this.statsList(), texts[Math.floor(Math.random() * texts.length)]);
   },
@@ -247,7 +247,7 @@ export const runMethods = {
     const hero = this.hero;
     const choices = rollUpgrades(hero, this.rng, 3);
     if (!choices.length) {
-      // Todas las mejoras al máximo: recompensa en vida.
+      // All upgrades maxed out: health reward.
       this.pendingLevelUps = 0;
       hero.hp = Math.min(hero.stats.maxHp, hero.hp + Math.round(hero.stats.maxHp * 0.35));
       return;
@@ -284,7 +284,7 @@ export const runMethods = {
     this.audio.play('upgrade');
     this.spawnParticle({ shape: 'ring', x: hero.x, y: hero.y, z: 2, life: 0.6, max: 0.6, size: 0.4, grow: 1.2, color: up.color, alpha: 0.9 });
     this.addNumber(hero.x, hero.y, up.name, up.color, 16, 58);
-    this.ui.toast(`<b>${up.name}</b> · rango ${hero.upgrades[up.id]}/${up.maxStacks}`, 'level', 2400);
+    this.ui.toast(`<b>${up.name}</b> · rank ${hero.upgrades[up.id]}/${up.maxStacks}`, 'level', 2400);
     this.ui.flashSlot('slot-potion');
     if (this.pendingLevelUps > 0) {
       const choices = rollUpgrades(hero, this.rng, 3);

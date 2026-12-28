@@ -1,4 +1,4 @@
-// Generación procedural de la mazmorra por semilla, decoración, antorchas y caché del escenario.
+// Seed-based procedural dungeon generation, decoration, torches and level cache.
 import {
   HW, HH, TW, TH, WALL_H, SLAB, clamp, rand, randInt, pick,
   makeRng, hashString, hash2, isoX, isoY,
@@ -9,17 +9,17 @@ export const T_FLOOR = 1;
 export const T_WALL = 2;
 
 export const FLOORS = [
-  { num: 1, roman: 'I', name: 'Las Catacumbas', width: 40, height: 40, rooms: 7, minRoom: 6, maxRoom: 10, mult: 1.0, boss: false, tag: 'catacumbas' },
-  { num: 2, roman: 'II', name: 'Las Galerías Ahogadas', width: 48, height: 48, rooms: 9, minRoom: 7, maxRoom: 11, mult: 1.55, boss: false, tag: 'galerias' },
-  { num: 3, roman: 'III', name: 'El Trono de Huesos', width: 56, height: 56, rooms: 11, minRoom: 7, maxRoom: 12, mult: 2.15, boss: true, tag: 'trono' },
+  { num: 1, roman: 'I', name: 'The Catacombs', width: 40, height: 40, rooms: 7, minRoom: 6, maxRoom: 10, mult: 1.0, boss: false, tag: 'catacumbas' },
+  { num: 2, roman: 'II', name: 'The Drowned Galleries', width: 48, height: 48, rooms: 9, minRoom: 7, maxRoom: 11, mult: 1.55, boss: false, tag: 'galerias' },
+  { num: 3, roman: 'III', name: 'The Throne of Bones', width: 56, height: 56, rooms: 11, minRoom: 7, maxRoom: 12, mult: 2.15, boss: true, tag: 'trono' },
 ];
 
 const STYLES = [
-  { base: [58, 64, 80], alt: [52, 58, 74], line: 'rgba(9,12,19,0.55)', accent: [188, 160, 102] },   // cripta
-  { base: [78, 70, 61], alt: [70, 63, 56], line: 'rgba(22,16,12,0.5)', accent: [203, 166, 112] },    // adoquín cálido
-  { base: [48, 71, 65], alt: [42, 63, 59], line: 'rgba(8,22,18,0.55)', accent: [110, 176, 126] },    // musgo
+  { base: [58, 64, 80], alt: [52, 58, 74], line: 'rgba(9,12,19,0.55)', accent: [188, 160, 102] },   // crypt
+  { base: [78, 70, 61], alt: [70, 63, 56], line: 'rgba(22,16,12,0.5)', accent: [203, 166, 112] },    // warm cobblestone
+  { base: [48, 71, 65], alt: [42, 63, 59], line: 'rgba(8,22,18,0.55)', accent: [110, 176, 126] },    // moss
   { base: [64, 50, 76], alt: [56, 43, 68], line: 'rgba(18,9,26,0.55)', accent: [196, 112, 205] },    // ritual
-  { base: [43, 47, 59], alt: [39, 43, 54], line: 'rgba(6,8,13,0.55)', accent: [130, 128, 136] },     // pasillo
+  { base: [43, 47, 59], alt: [39, 43, 54], line: 'rgba(6,8,13,0.55)', accent: [130, 128, 136] },     // corridor
 ];
 const WALL_TOP = [54, 59, 75];
 const WALL_LEFT = [35, 39, 51];
@@ -57,7 +57,7 @@ function carveCorridor(d, x1, y1, x2, y2, rng, width = 2) {
 }
 
 function wallNeighbors(d) {
-  // Convierte en muro todo tile vacío dentro del vecindario 8 de un suelo.
+  // Turns every empty tile within the 8-neighbourhood of a floor into a wall.
   const W = d.width, H = d.height;
   const mark = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -75,8 +75,8 @@ function wallNeighbors(d) {
 
 export function isDrawableWall(d, x, y) {
   if (tileAt(d, x, y) !== T_WALL) return false;
-  // Solo los muros que dan al fondo de la sala (con suelo hacia +x, +y o esquina +x+y)
-  // se dibujan como cubos; los muros frontales se convierten en bordes de losa (cutaway).
+  // Only walls facing the back of the room (with floor towards +x, +y or the +x+y corner)
+  // are drawn as blocks; front walls become slab edges (cutaway).
   return isFloor(d, x + 1, y) || isFloor(d, x, y + 1) || isFloor(d, x + 1, y + 1);
 }
 
@@ -105,7 +105,7 @@ export function generateDungeon(seedStr, floorIdx) {
     stairs: null, boss: null, spawn: { x: 0, y: 0 }, spawnRoom: 0,
   };
 
-  // 1. Salas rectangulares sin solapamiento.
+  // 1. Non-overlapping rectangular rooms.
   const targetRooms = cfg.rooms;
   let attempts = 0;
   while (d.rooms.length < targetRooms && attempts < 2000) {
@@ -130,11 +130,11 @@ export function generateDungeon(seedStr, floorIdx) {
   }
   const rooms = d.rooms;
   for (let i = 0; i < rooms.length; i++) {
-    // El estilo se decide de forma determinista pero variada.
+    // Style is chosen deterministically but with variety.
     rooms[i].style = i === 0 ? 0 : (i + floorIdx + Math.floor(hash2(i, floorIdx, seedNum) * 3)) % 4;
   }
 
-  // 2. Excavar salas.
+  // 2. Carve rooms.
   for (const r of rooms) {
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
       const i = y * W + x;
@@ -142,7 +142,7 @@ export function generateDungeon(seedStr, floorIdx) {
     }
   }
 
-  // 3. Conectar salas en árbol + algunos bucles.
+  // 3. Connect rooms as a tree + a few loops.
   const centerTile = (r) => ({ x: Math.floor(r.cx), y: Math.floor(r.cy) });
   for (let i = 1; i < rooms.length; i++) {
     const a = centerTile(rooms[i - 1]), b = centerTile(rooms[i]);
@@ -157,10 +157,10 @@ export function generateDungeon(seedStr, floorIdx) {
     carveCorridor(d, ca.x, ca.y, cb.x, cb.y, rng, 2);
   }
 
-  // 4. Muros perimetrales.
+  // 4. Perimeter walls.
   wallNeighbors(d);
 
-  // 5. Elegir sala de escaleras / jefe (la más lejana a la sala inicial).
+  // 5. Pick the stairs / boss room (the farthest from the starting room).
   let far = null, farD = -1;
   for (const r of rooms) {
     if (r.isSpawn) continue;
@@ -171,7 +171,7 @@ export function generateDungeon(seedStr, floorIdx) {
   if (cfg.boss) { far.isBoss = true; far.style = 3; } else { far.isStairs = true; }
   const startRoom = rooms[0];
 
-  // 6. Obstáculos interiores (pilares, cajas, barriles) y cofres.
+  // 6. Interior obstacles (pillars, crates, barrels) and chests.
   const addObstacle = (x, y, r, kind, roomId, propRef) => {
     d.obstacles.push({ x, y, r, kind, roomId, prop: propRef });
     if (propRef) propRef.obstacle = d.obstacles[d.obstacles.length - 1];
@@ -204,7 +204,7 @@ export function generateDungeon(seedStr, floorIdx) {
       if (pillarCount >= 4) pillarCands.push([r.x + r.w - 1 - ox, r.y + oy], [r.x + ox, r.y + r.h - 1 - oy]);
     } else {
       for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) continue; // deja libre el centro
+        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) continue; // keep the centre clear
         if (Math.abs(dx) + Math.abs(dy) > 5) continue;
         const tx = ct.x + dx, ty = ct.y + dy;
         if (tx >= r.x + 2 && tx <= r.x + r.w - 3 && ty >= r.y + 2 && ty <= r.y + r.h - 3) pillarCands.push([tx, ty]);
@@ -219,7 +219,7 @@ export function generateDungeon(seedStr, floorIdx) {
       placedPillars++;
     }
 
-    // Cajas y barriles: menos en la sala del jefe para dejar arena libre.
+    // Crates and barrels: fewer in the boss room to leave the arena clear.
     const crateCount = r.isBoss ? randInt(rng, 0, 1) : randInt(rng, 1, 3);
     let placedCrates = 0;
     for (let tries = 0; tries < 50 && placedCrates < crateCount; tries++) {
@@ -232,7 +232,7 @@ export function generateDungeon(seedStr, floorIdx) {
     }
   }
 
-  // Cofres: 2-3 por planta, en salas normales (nunca en la inicial ni en la del jefe).
+  // Chests: 2-3 per floor, in normal rooms (never in the starting or boss room).
   const chestRooms = rooms.filter(r => !r.isSpawn && !r.isBoss);
   for (let i = chestRooms.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [chestRooms[i], chestRooms[j]] = [chestRooms[j], chestRooms[i]]; }
   const chestGoal = Math.min(chestRooms.length, floorIdx === 0 ? 2 : 3);
@@ -254,7 +254,7 @@ export function generateDungeon(seedStr, floorIdx) {
     }
   }
 
-  // 7. Punto de aparición, escaleras o portal.
+  // 7. Spawn point, stairs or portal.
   const ctSpawn = centerTile(startRoom);
   d.spawn = { x: ctSpawn.x + 0.5, y: ctSpawn.y + 0.5 };
   d.spawnRoom = startRoom.id;
@@ -268,7 +268,7 @@ export function generateDungeon(seedStr, floorIdx) {
     d.boss = { type: 'boss', x: far.cx, y: far.cy - 1.3, roomId: far.id };
   }
 
-  // 8. Enemigos por sala (excepto la inicial; el jefe reemplaza a los enemigos de su sala).
+  // 8. Enemies per room (except the starting one; the boss replaces the enemies in its room).
   const compByFloor = [
     [['goblin', 0.55], ['orc', 0.2], ['skeleton', 0.25]],
     [['goblin', 0.4], ['orc', 0.3], ['skeleton', 0.3]],
@@ -307,11 +307,11 @@ export function generateDungeon(seedStr, floorIdx) {
     const counts = floorIdx === 0 ? [2, 3] : [3, 4];
     let count = randInt(rng, counts[0], counts[1]);
     if (r.isStairs) count += 1;
-    // En plantas superiores, una pequeña probabilidad de un enemigo extra.
+    // On deeper floors, a small chance of an extra enemy.
     if (floorIdx > 0 && rng() < 0.25) count += 1;
     let types = [];
     for (let k = 0; k < count; k++) types.push(pickType());
-    // Asegura al menos un cuerpo a cuerpo y variedad en salas grandes.
+    // Ensures at least one melee enemy and some variety in large rooms.
     if (!types.some(t => t === 'goblin' || t === 'orc')) types[0] = floorIdx === 0 ? 'goblin' : 'orc';
     if (count >= 3 && new Set(types).size === 1) types[count - 1] = types[0] === 'goblin' ? 'skeleton' : 'goblin';
     for (const type of types) {
@@ -321,7 +321,7 @@ export function generateDungeon(seedStr, floorIdx) {
     }
   }
 
-  // 9. Validación de conectividad: elimina bloqueos si alguna sala quedara incomunicada.
+  // 9. Connectivity validation: removes blockers if any room were cut off.
   const structuralReach = (ignoreNav) => {
     const seen = new Uint8Array(W * H);
     const q = new Int32Array(W * H);
@@ -355,7 +355,7 @@ export function generateDungeon(seedStr, floorIdx) {
     }
     const stairsReach = reach[Math.floor(d.stairs.y) * W + Math.floor(d.stairs.x)];
     if (!bad.length && stairsReach) break;
-    // Elimina el primer obstáculo sólido de cada sala inalcanzable (o de la sala de escaleras).
+    // Remove the first solid obstacle from each unreachable room (or from the stairs room).
     const targets = bad.length ? bad : [far];
     let removedAny = false;
     for (const r of targets) {
@@ -380,13 +380,13 @@ export function generateDungeon(seedStr, floorIdx) {
     if (!removedAny) break;
   }
 
-  // 10. Antorchas en muros visibles (con suelo hacia +x o +y).
+  // 10. Torches on visible walls (with floor towards +x or +y).
   const groups = new Map();
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     if (d.tiles[y * W + x] !== T_WALL) continue;
     const floorRight = isFloor(d, x + 1, y), floorLeft = isFloor(d, x, y + 1);
     if (!floorRight && !floorLeft) continue;
-    // Elige una cara visible que dé a suelo.
+    // Pick a visible face that borders floor.
     let face, rid;
     if (floorRight && floorLeft) {
       face = hash2(x, y, seedNum) < 0.5 ? 'x' : 'y';
@@ -410,7 +410,7 @@ export function generateDungeon(seedStr, floorIdx) {
       if (chosen.some(o => Math.hypot(o.tx - c.tx, o.ty - c.ty) < spacing)) continue;
       chosen.push(c); count++;
     }
-    // Si una sala quedó sin antorchas, añade la primera candidata.
+    // If a room ended up without torches, add the first candidate.
     if (!chosen.length && list.length) chosen.push(list[0]);
     for (const c of chosen) torchList.push(c);
   }
@@ -429,7 +429,7 @@ export function generateDungeon(seedStr, floorIdx) {
 }
 
 // ============================================================
-// Caché estática del escenario (suelos, losas y muros traseros)
+// Static level cache (floors, slabs and back walls)
 // ============================================================
 function diamond(ctx, cx, cy, w, h) {
   ctx.beginPath();
@@ -451,7 +451,7 @@ function drawFloorTile(ctx, d, tx, ty, cx, cy) {
   ctx.fillStyle = rgb(pal, delta);
   ctx.fill();
 
-  // Bisel interior.
+  // Inner bevel.
   ctx.save();
   diamond(ctx, cx, cy + HH, HW - 2.5, HH - 1.25);
   ctx.strokeStyle = 'rgba(255,255,255,0.045)';
@@ -459,14 +459,14 @@ function drawFloorTile(ctx, d, tx, ty, cx, cy) {
   ctx.stroke();
   ctx.restore();
 
-  // Junta y grietas.
+  // Grout and cracks.
   ctx.strokeStyle = st.line;
   ctx.lineWidth = 1.4;
   diamond(ctx, cx, cy + HH, HW, HH);
   ctx.stroke();
 
   if (h2 < 0.24) {
-    // Grieta determinista.
+    // Deterministic crack.
     const dir = h < 0.5 ? 1 : -1;
     ctx.strokeStyle = 'rgba(5,7,12,0.42)';
     ctx.lineWidth = 1.1;
@@ -507,7 +507,7 @@ function drawFloorTile(ctx, d, tx, ty, cx, cy) {
     ctx.ellipse(cx + 7, cy + HH + 1, 3, 1.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Sala del jefe: círculo ritual alrededor del centro.
+  // Boss room: ritual circle around the centre.
   if (rid >= 0 && d.rooms[rid].isBoss) {
     const r = d.rooms[rid];
     const dx = tx + 0.5 - r.cx, dy = ty + 0.5 - r.cy;
@@ -524,7 +524,7 @@ function drawFloorTile(ctx, d, tx, ty, cx, cy) {
     }
   }
 
-  // Canto de losa en los bordes frontales (cutaway).
+  // Slab edge on front borders (cutaway).
   const fRight = isFloor(d, tx + 1, ty);
   const fDown = isFloor(d, tx, ty + 1);
   if (!fRight || !fDown) {
@@ -544,7 +544,7 @@ function drawFloorTile(ctx, d, tx, ty, cx, cy) {
       ctx.fill();
       ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.stroke();
     }
-    // Brillo del canto superior.
+    // Top edge highlight.
     ctx.strokeStyle = 'rgba(255,236,200,0.16)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -561,14 +561,14 @@ function drawWallTile(ctx, d, tx, ty, cx, cy) {
   const Rg = [cx + HW, cy + HH], Bg = [cx, cy + TH], Lg = [cx - HW, cy + HH];
   const dTop = Math.round((h - 0.5) * 12), dSide = Math.round((h2 - 0.5) * 8);
 
-  // Cara izquierda (hacia +y).
+  // Left face (towards +y).
   ctx.beginPath(); ctx.moveTo(L[0], L[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(Bg[0], Bg[1]); ctx.lineTo(Lg[0], Lg[1]); ctx.closePath();
   ctx.fillStyle = rgb(WALL_LEFT, dSide); ctx.fill();
-  // Cara derecha (hacia +x).
+  // Right face (towards +x).
   ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(R[0], R[1]); ctx.lineTo(Rg[0], Rg[1]); ctx.lineTo(Bg[0], Bg[1]); ctx.closePath();
   ctx.fillStyle = rgb(WALL_RIGHT, -dSide); ctx.fill();
 
-  // Ladrillos: hiladas horizontales en ambas caras.
+  // Bricks: horizontal courses on both faces.
   ctx.strokeStyle = 'rgba(0,0,0,0.34)'; ctx.lineWidth = 1;
   for (let row = 1; row <= 2; row++) {
     const t = row / 3;
@@ -580,12 +580,12 @@ function drawWallTile(ctx, d, tx, ty, cx, cy) {
   }
   for (let row = 0; row < 3; row++) {
     const t0 = row / 3, t1 = (row + 1) / 3;
-    // Junta vertical en cara izquierda.
+    // Vertical joint on the left face.
     const u = row % 2 === 0 ? 0.42 : 0.68;
     const ly0 = L[1] + (Lg[1] - L[1]) * t0, ly1 = L[1] + (Lg[1] - L[1]) * t1;
     const lx0 = L[0] + (Lg[0] - L[0]) * t0, lx1 = L[0] + (Lg[0] - L[0]) * t1;
     ctx.beginPath(); ctx.moveTo(lx0 + (B[0] - L[0]) * u, ly0 + (B[1] - L[1]) * u); ctx.lineTo(lx1 + (B[0] - L[0]) * u, ly1 + (B[1] - L[1]) * u); ctx.stroke();
-    // Junta vertical en cara derecha: P(v,t) = B + v*(R-B) + t*(Bg-B).
+    // Vertical joint on the right face: P(v,t) = B + v*(R-B) + t*(Bg-B).
     const v = row % 2 === 0 ? 0.6 : 0.34;
     const rx0 = B[0] + (R[0] - B[0]) * v + (Bg[0] - B[0]) * t0;
     const ry0 = B[1] + (R[1] - B[1]) * v + (Bg[1] - B[1]) * t0;
@@ -593,17 +593,17 @@ function drawWallTile(ctx, d, tx, ty, cx, cy) {
     const ry1 = B[1] + (R[1] - B[1]) * v + (Bg[1] - B[1]) * t1;
     ctx.beginPath(); ctx.moveTo(rx0, ry0); ctx.lineTo(rx1, ry1); ctx.stroke();
   }
-  // Sombra inferior de las caras.
+  // Bottom shading of the faces.
   const grad = ctx.createLinearGradient(cx, cy - WALL_H, cx, cy + TH);
   grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,0.34)');
   ctx.beginPath(); ctx.moveTo(L[0], L[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(R[0], R[1]); ctx.lineTo(Rg[0], Rg[1]); ctx.lineTo(Bg[0], Bg[1]); ctx.lineTo(Lg[0], Lg[1]); ctx.closePath();
   ctx.fillStyle = grad; ctx.fill();
 
-  // Tapa superior.
+  // Top cap.
   ctx.beginPath(); ctx.moveTo(T[0], T[1]); ctx.lineTo(R[0], R[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(L[0], L[1]); ctx.closePath();
   ctx.fillStyle = rgb(WALL_TOP, dTop); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.2; ctx.stroke();
-  // Bisel superior iluminado.
+  // Lit top bevel.
   ctx.strokeStyle = 'rgba(255,240,215,0.12)'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(L[0], L[1] + 1); ctx.lineTo(T[0], T[1] + 1); ctx.lineTo(R[0], R[1] + 1); ctx.stroke();
   diamond(ctx, cx, cy + HH - WALL_H, HW - 5, HH - 2.5);
@@ -646,7 +646,7 @@ export function buildBaseCache(d) {
 }
 
 // ============================================================
-// Visibilidad / niebla de guerra
+// Visibility / fog of war
 // ============================================================
 export function updateWallVisibilityAt(d, x, y) {
   if (!inside(d, x, y)) return;
@@ -722,7 +722,7 @@ export function revealAround(d, wx, wy) {
   }
   for (let k = 0; k < newlyExplored.length; k += 2) touchWallsAround(d, newlyExplored[k], newlyExplored[k + 1]);
 
-  // Los pasillos explorados se atenúan al alejarse.
+  // Explored corridors dim as you move away.
   const list = d.corridorRevealed;
   for (let k = 0; k < list.length; k++) {
     const i = list[k];

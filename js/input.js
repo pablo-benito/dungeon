@@ -1,4 +1,4 @@
-// Entrada de teclado y ratón. El apuntado se calcula en coordenadas de pantalla y el juego lo invierte.
+// Keyboard and mouse input. Aiming is computed in screen coordinates and the game inverts it.
 export class Input {
   constructor(canvas) {
     this.canvas = canvas;

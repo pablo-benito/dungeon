@@ -1,13 +1,13 @@
-"""Arnés mínimo de pruebas para Cripta de las Sombras.
+"""Minimal test harness for Crypt of Shadows.
 
-Sin dependencias de Node: usa Chrome/Chromium headless por el protocolo CDP
-(websockets) y un servidor estático de la biblioteca estándar de Python.
+No Node dependencies: it uses headless Chrome/Chromium over the CDP protocol
+(websockets) and a static server from the Python standard library.
 
-Uso típico desde otro script de pruebas:
+Typical use from another test script:
 
     from cdp import CDP, start_server, launch_chrome, stop_chrome
-    server, port = start_server(ROOT)             # http.server en un puerto libre
-    proc, cdp_port, profile = launch_chrome()     # Chrome headless propio
+    server, port = start_server(ROOT)             # http.server on a free port
+    proc, cdp_port, profile = launch_chrome()     # dedicated headless Chrome
     c = CDP(port=cdp_port)
     await c.connect()
     await c.navigate(f'http://127.0.0.1:{port}/index.html')
@@ -31,7 +31,7 @@ import urllib.request
 import websockets
 
 
-# ---------------------------------------------------------------- utilidades
+# ---------------------------------------------------------------- helpers
 
 def free_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -40,7 +40,7 @@ def free_port():
 
 
 def find_chrome():
-    """Localiza un navegador basado en Chromium (CHROME=... para forzar uno)."""
+    """Finds a Chromium-based browser (set CHROME=... to force one)."""
     candidates = []
     env = os.environ.get('CHROME') or os.environ.get('CHROME_BIN')
     if env:
@@ -54,7 +54,7 @@ def find_chrome():
         found = shutil.which(cand)
         if found:
             return found
-    raise RuntimeError('No se ha encontrado Chrome/Chromium. Instálalo o define la variable CHROME=/ruta/al/navegador.')
+    raise RuntimeError('Chrome/Chromium was not found. Install it or set CHROME=/path/to/browser.')
 
 
 def _http_get(url, timeout=1.0):
@@ -62,27 +62,27 @@ def _http_get(url, timeout=1.0):
         return r.read().decode('utf-8', 'replace')
 
 
-def _wait_http(url, timeout=20.0, what='servicio'):
+def _wait_http(url, timeout=20.0, what='service'):
     deadline = time.monotonic() + timeout
     last_err = None
     while time.monotonic() < deadline:
         try:
             return _http_get(url)
-        except Exception as err:  # todavía arrancando
+        except Exception as err:  # still starting up
             last_err = err
             time.sleep(0.12)
-    raise RuntimeError(f'No responde {what} en {url}: {last_err}')
+    raise RuntimeError(f'{what} is not responding at {url}: {last_err}')
 
 
-# ------------------------------------------------------------------ servidor
+# -------------------------------------------------------------------- server
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *args):  # silencia el log de peticiones
+    def log_message(self, *args):  # silence the request log
         pass
 
 
 def start_server(root):
-    """Sirve `root` por HTTP en 127.0.0.1 y un puerto libre. Devuelve (server, puerto)."""
+    """Serves `root` over HTTP on 127.0.0.1 and a free port. Returns (server, port)."""
     handler = functools.partial(_QuietHandler, directory=str(root))
     httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
     httpd.daemon_threads = True
@@ -93,7 +93,7 @@ def start_server(root):
 # -------------------------------------------------------------------- Chrome
 
 def launch_chrome(port=None, width=1440, height=900, extra_args=()):
-    """Arranca Chrome headless con CDP en `port`. Devuelve (proceso, puerto, perfil)."""
+    """Starts headless Chrome with CDP on `port`. Returns (process, port, profile)."""
     port = port or free_port()
     profile = tempfile.mkdtemp(prefix='cripta-cdp-')
     args = [
@@ -137,10 +137,10 @@ def stop_chrome(proc, profile=None):
         shutil.rmtree(profile, ignore_errors=True)
 
 
-# --------------------------------------------------------------- cliente CDP
+# --------------------------------------------------------------- CDP client
 
 class CDP:
-    """Cliente mínimo del protocolo DevTools para una pestaña."""
+    """Minimal DevTools protocol client for a single tab."""
 
     def __init__(self, port=9222, width=1440, height=900, device_scale=1):
         self.port = port
@@ -151,8 +151,8 @@ class CDP:
         self.id = 0
         self.pending = {}
         self.logs = []
-        self.errors = []     # errores reales: console.error, excepciones, Log error
-        self.warnings = []   # avisos: console.warn (no hacen fallar la prueba)
+        self.errors = []     # real errors: console.error, exceptions, Log error
+        self.warnings = []   # warnings: console.warn (do not fail the test)
         self._reader = None
 
     async def connect(self):
@@ -222,7 +222,7 @@ class CDP:
                     elif level == 'warning':
                         self.warnings.append(('log', text))
         except Exception:
-            pass  # conexión cerrada
+            pass  # connection closed
 
     async def send(self, method, params=None):
         self.id += 1
@@ -236,15 +236,15 @@ class CDP:
         return res.get('result', {})
 
     async def eval(self, expr):
-        """Evalúa una expresión JS en la página y devuelve el valor por valor."""
+        """Evaluates a JS expression in the page and returns the value by value."""
         r = await self.send('Runtime.evaluate', {'expression': expr, 'returnByValue': True, 'awaitPromise': True})
         if 'exceptionDetails' in r:
             d = r['exceptionDetails']
-            raise RuntimeError('Error de JS en la página: ' + str((d.get('exception') or {}).get('description') or d.get('text')))
+            raise RuntimeError('JS error in the page: ' + str((d.get('exception') or {}).get('description') or d.get('text')))
         return r.get('result', {}).get('value')
 
     async def wait_for(self, expr, timeout=10.0, interval=0.1, desc=None):
-        """Espera a que `expr` sea verdadera en la página y devuelve su valor."""
+        """Waits until `expr` is truthy in the page and returns its value."""
         deadline = time.monotonic() + timeout
         last = None
         while time.monotonic() < deadline:
@@ -252,7 +252,7 @@ class CDP:
             if last:
                 return last
             await asyncio.sleep(interval)
-        raise TimeoutError(f'No se cumplió en {timeout}s: {desc or expr} (último valor: {last!r})')
+        raise TimeoutError(f'Not satisfied within {timeout}s: {desc or expr} (last value: {last!r})')
 
     async def navigate(self, url, wait=0.3):
         await self.send('Page.navigate', {'url': url})
@@ -297,7 +297,7 @@ class CDP:
         await self.key_up(code, key)
 
     def take_errors(self):
-        """Devuelve y vacía la lista de errores acumulados."""
+        """Returns and clears the list of accumulated errors."""
         out = list(self.errors)
         self.errors.clear()
         return out
