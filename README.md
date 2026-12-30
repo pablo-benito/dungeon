@@ -15,7 +15,22 @@ python3 -m http.server 8000
 
 Open `http://localhost:8000` in a modern browser (Chrome, Firefox or Edge). Click **Descend into the crypt** to start; audio is unlocked by that first interaction.
 
+### Playing on a phone or tablet
+
+The game also works on touch devices: open it from the phone's browser and touch the screen once; the interface switches automatically to touch mode (touch controls, compact HUD and touch instructions). **Landscape orientation is recommended**, although portrait works too.
+
+The phone has to reach the computer running the server, so bind the server to all interfaces and open the computer's LAN IP on the phone (same Wi-Fi network):
+
+```bash
+cd test_game
+python3 -m http.server 8000 --bind 0.0.0.0
+```
+
+Then open `http://<your-computer-ip>:8000` on the phone (make sure the phone and the computer are on the same Wi-Fi network and the firewall allows the port). The game only needs Canvas 2D and WebAudio, so it works over plain LAN HTTP without installing anything.
+
 ## Controls
+
+### Keyboard and mouse (desktop)
 
 | Action | Key / mouse |
 | --- | --- |
@@ -29,6 +44,21 @@ Open `http://localhost:8000` in a modern browser (Chrome, Firefox or Edge). Clic
 | Mute / unmute audio | `M` or the speaker button |
 
 On the upgrade screens you can also pick with the `1`, `2` and `3` keys.
+
+### Touch (mobile)
+
+| Action | Touch control |
+| --- | --- |
+| Move | Left virtual stick (appears where your thumb touches the left half of the screen) |
+| Aim | Right virtual stick (drag in the direction you want to aim) |
+| Attack (arc slash) | Hold the right stick: aims and attacks continuously. A quick tap on the right side auto-aims at the nearest aware enemy |
+| Dash (invulnerable) | **Dash** button |
+| Drink potion | **Potion** button (shows remaining charges) |
+| Interact / open chest / descend | **Use** button (pulses when something can be interacted with) |
+| Pause | Pause button in the top-right corner |
+| Pick a blessing | Tap the card |
+
+The virtual sticks are dynamic: each appears under your thumb when you touch its half of the screen, so both thumbs can move and aim/attack at the same time.
 
 ## Features
 
@@ -44,6 +74,7 @@ On the upgrade screens you can also pick with the `1`, `2` and `3` keys.
 - **Progression**: experience and level-ups that offer 3 passive blessings out of 11 stackable upgrades (damage, health, crit, speed, lifesteal, range, dash, potions, loot magnet…).
 - **Loot**: coins, potions and items with rarities (common, magic and rare) that are equipped automatically if they beat the slot's current item or are melted into coins. Chests grant guaranteed gear.
 - **Full HUD**: health, experience, level, stats, floor and objective, boss bar, minimap with fog of war, coins, potions, cooldown slots, notifications and room banner.
+- **Mobile support**: automatic touch mode with twin virtual sticks (move + aim/attack with auto-aim tap), touch action buttons with cooldown and charge indicators, compact HUD, safe-area support and landscape/portrait layouts, without changing desktop keyboard/mouse behaviour.
 - **Screens**: title with an animated scene, pause with stats, level-up, defeat and victory with loot summary.
 - **Procedural WebAudio**: music and ambience per scene (menu, exploration, boss), combat, loot and UI effects, etc. It starts after the user's first gesture and all audio errors are silenced so they can never break the game.
 
@@ -62,7 +93,8 @@ js/ai.js            Enemy and boss AI, flow field and separation
 js/dungeon.js       Procedural generation, rooms, collisions and fog of war
 js/entities.js      Hero, enemy, projectile and pickup factories
 js/progression.js   Upgrades, stats, items and rarities
-js/input.js         Keyboard and mouse
+js/input.js         Keyboard, mouse and touch input state
+js/touch.js         Virtual sticks and touch action buttons
 js/audio.js         Procedural audio engine
 js/render.js        World rendering, particles, lights and minimap
 js/draw-*.js        Procedural sprites (hero, enemies, props, telegraphs…)
@@ -78,12 +110,14 @@ There is no `node` or `npm`: the tests run with **Python 3** and **Chrome/Chromi
 ```bash
 python3 tools/tests/smoke.py     # full smoke test (~35 s)
 python3 tools/tests/stress.py    # procedural generation + AI simulation (~3 s)
+python3 tools/tests/mobile.py    # touch phone emulation with real touch events (~11 s)
 ```
 
-Both scripts start **their own static server and their own headless Chrome**, so nothing needs to be running beforehand; they exit with code 0 if everything passes.
+All three scripts start **their own static server and their own headless Chrome**, so nothing needs to be running beforehand; they exit with code 0 if everything passes.
 
 - **`smoke.py`** (44 checks): plays through a run with real keyboard and mouse input. It verifies error-free loading with no failed resources, the title screen, starting with a click, WASD and arrow-key movement, the dash with invulnerability, combat with a real click and loot, the potion (`Q`), the chest (`E`), pause (`Esc`), mute (`M`), floor descent with `E` (including a level-up resolved with the `1` key), the boss alert, its attack patterns, the final enrage, victory, defeat and every button on the modal screens. Screenshots are saved to `tools/tests/shots/` (ignored by git).
 - **`stress.py`**: generates 45 dungeons (15 seeds × 3 floors) and checks by BFS that the spawn point, stairs/portal, boss and every chest are reachable and that no enemy spawns in a blocked area. Then it simulates 5,040 game steps (4 seeds × 3 floors × 7 s at 60 Hz) with all enemies alerted and the hero fighting automatically, looking for exceptions, invalid positions or impossible states.
+- **`mobile.py`** (22 checks): emulates a touch phone (844×390 landscape, 390×844 and 360×640 portrait) and drives the game with real CDP touch events. It checks automatic touch mode and the touch instructions on the title screen, starting with a tap, the landscape and portrait HUD layout (no overlaps, controls on screen), both virtual sticks at once (move + aim/attack), quick-tap auto-aim, the dash/potion/use buttons, pause/resume, choosing a blessing by tapping a card, and no console errors.
 
 Common options (see `--help`):
 

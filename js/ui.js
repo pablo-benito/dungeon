@@ -22,6 +22,8 @@ export class UI {
       btnPlay: $('btn-play'), btnSeed: $('btn-seed'), btnResume: $('btn-resume'), btnPauseRestart: $('btn-pause-restart'),
       btnPauseMenu: $('btn-pause-menu'), btnRetry: $('btn-retry'), btnDefeatMenu: $('btn-defeat-menu'),
       btnAgain: $('btn-again'), btnVictoryMenu: $('btn-victory-menu'), btnPause: $('btn-pause'),
+      touchPotion: $('touch-potion'), touchPotionCount: $('touch-potion-count'),
+      touchDash: $('touch-dash'), touchDashCd: $('touch-dash-cd'), touchInteract: $('touch-interact'),
     };
     this.cache = new Map();
     this.screens = ['title', 'pause', 'levelup', 'defeat', 'victory'];
@@ -161,6 +163,12 @@ export class UI {
     this._set('potCount', this.el.slotPotionCount, `${h.potions}`);
     this._class('potEmpty', this.el.slotPotion, 'empty', h.potions <= 0);
     this._class('dashReady', this.el.slotDash, 'ready-flash', !!(game.flags && game.flags.dashReadyFlash > 0));
+    // Touch buttons mirror the action bar cooldowns.
+    this._set('touchPotCount', this.el.touchPotionCount, `${h.potions}`);
+    this._class('touchPotEmpty', this.el.touchPotion, 'empty', h.potions <= 0);
+    this._set('touchDashCd', this.el.touchDashCd, h.dashCd > 0.05 ? h.dashCd.toFixed(1) : '');
+    this._class('touchDashCooling', this.el.touchDash, 'cooling', h.dashCd > 0.05);
+    this._class('touchDashReady', this.el.touchDash, 'ready-flash', !!(game.flags && game.flags.dashReadyFlash > 0));
 
     // Boss bar.
     const boss = game.boss;
@@ -176,9 +184,14 @@ export class UI {
   setObjective(text) { this._set('obj', this.el.objective, text || ''); }
   hideBoss() { this._class('bossVis', this.el.bossBar, 'hidden', true); }
   flashSlot(id) {
-    const el = $(id); if (!el) return;
-    el.classList.remove('ready-flash'); void el.offsetWidth; el.classList.add('ready-flash');
-    setTimeout(() => el.classList.remove('ready-flash'), 340);
+    const targets = [$(id)];
+    if (id === 'slot-dash') targets.push(this.el.touchDash);
+    if (id === 'slot-potion') targets.push(this.el.touchPotion);
+    for (const el of targets) {
+      if (!el) continue;
+      el.classList.remove('ready-flash'); void el.offsetWidth; el.classList.add('ready-flash');
+      setTimeout(() => el.classList.remove('ready-flash'), 340);
+    }
   }
 
   // ---------- Notifications ----------
@@ -209,6 +222,7 @@ export class UI {
     this.promptValue = t;
     if (t) { this.el.promptText.textContent = t; this.el.prompt.classList.remove('hidden'); }
     else this.el.prompt.classList.add('hidden');
+    this._class('touchPrompt', this.el.touchInteract, 'prompt-active', !!t);
   }
 
   // ---------- Screens ----------

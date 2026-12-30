@@ -1,5 +1,6 @@
 // Entry point: instantiates the modules, wires the UI and runs the render loop.
 import { Input } from './input.js';
+import { TouchControls } from './touch.js';
 import { AudioEngine } from './audio.js';
 import { Renderer } from './render.js';
 import { UI } from './ui.js';
@@ -10,6 +11,7 @@ const canvas = document.getElementById('game');
 const minimap = document.getElementById('minimap');
 
 const input = new Input(canvas);
+new TouchControls(input);
 const audio = new AudioEngine();
 const renderer = new Renderer(canvas, minimap);
 const ui = new UI();

@@ -284,6 +284,39 @@ class CDP:
         await self.mouse_down(x, y)
         await self.mouse_up(x, y)
 
+    async def set_mobile(self, width, height, device_scale=2, landscape=None):
+        """Emulates a touch phone viewport and enables touch events."""
+        if landscape is None:
+            landscape = width >= height
+        await self.send('Emulation.setDeviceMetricsOverride', {
+            'width': width, 'height': height, 'deviceScaleFactor': device_scale, 'mobile': True,
+            'screenOrientation': {'type': 'landscapePrimary' if landscape else 'portraitPrimary', 'angle': 0 if landscape else 90},
+        })
+        await self.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 5})
+        self.width, self.height = width, height
+
+    async def touch(self, typ, points=()):
+        """Dispatches a touch event; each point is (x, y[, id])."""
+        pts = []
+        for i, p in enumerate(points):
+            pts.append({'x': p[0], 'y': p[1], 'id': p[2] if len(p) > 2 else i + 1,
+                        'radiusX': 6, 'radiusY': 6, 'force': 1})
+        await self.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': pts})
+
+    async def touch_start(self, *points):
+        await self.touch('touchStart', points)
+
+    async def touch_move(self, *points):
+        await self.touch('touchMove', points)
+
+    async def touch_end(self):
+        await self.touch('touchEnd', [])
+
+    async def tap(self, x, y, hold=0.05):
+        await self.touch_start((x, y))
+        await asyncio.sleep(hold)
+        await self.touch_end()
+
     async def key_down(self, code, key=None):
         await self.send('Input.dispatchKeyEvent', {'type': 'keyDown', 'code': code, 'key': key or code})
 

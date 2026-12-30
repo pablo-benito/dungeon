@@ -315,22 +315,33 @@ export class Renderer {
       }
     }
 
-    // Aim reticle.
-    if (g.state === 'playing' && g.input && g.input.hasPointer) {
-      const mx = g.input.mouse.x, my = g.input.mouse.y;
-      ctx.save();
-      ctx.translate(mx, my);
-      ctx.strokeStyle = 'rgba(255,225,160,0.9)'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.arc(0, 0, 9.6, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,225,160,0.9)'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(-13, 0); ctx.lineTo(-5, 0); ctx.moveTo(13, 0); ctx.lineTo(5, 0); ctx.moveTo(0, -13); ctx.lineTo(0, -5); ctx.moveTo(0, 13); ctx.lineTo(0, 5);
-      ctx.stroke();
-      dot(ctx, 0, 0, 1.7, '#fff2cf');
-      ctx.restore();
+    // Aim reticle: mouse position on desktop, or a point in front of the hero along the aim direction on touch.
+    if (g.state === 'playing' && g.input) {
+      let rx = null, ry = null;
+      if (g.input.hasPointer) {
+        rx = g.input.mouse.x; ry = g.input.mouse.y;
+      } else if (g.input.touchMode && !hero.dead) {
+        const ax = isoX(hero.aimX, hero.aimY), ay = isoY(hero.aimX, hero.aimY);
+        const al = Math.hypot(ax, ay) || 1;
+        rx = heroGX + (ax / al) * 68;
+        ry = heroGY - 12 + (ay / al) * 68;
+      }
+      if (rx !== null) {
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.globalAlpha = 0.86;
+        ctx.strokeStyle = 'rgba(255,225,160,0.9)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(0, 0, 9.6, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,225,160,0.9)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-13, 0); ctx.lineTo(-5, 0); ctx.moveTo(13, 0); ctx.lineTo(5, 0); ctx.moveTo(0, -13); ctx.lineTo(0, -5); ctx.moveTo(0, 13); ctx.lineTo(0, 5);
+        ctx.stroke();
+        dot(ctx, 0, 0, 1.7, '#fff2cf');
+        ctx.restore();
+      }
     }
   }
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#090a0f">
   <title>Crypt of Shadows</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2310141c'/%3E%3Cpath d='M32 6l6 16 10-4-6 14 14 6-16 4 4 12-12-8-12 8 4-12-16-4 14-6-6-14 10 4z' fill='%23e8a33c'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2310141c'/%3E%3C/svg%3E">
@@ -14,6 +14,40 @@
 
   <!-- HUD -->
   <div id="hud" class="hidden">
+    <!-- Touch controls (shown automatically on touch devices) -->
+    <div id="touch-controls" class="touch-controls" aria-hidden="true">
+      <div id="touch-move-zone" class="touch-zone touch-move-zone">
+        <div id="touch-move-stick" class="touch-stick">
+          <div class="touch-stick-base"><span class="touch-stick-label">Move</span></div>
+          <div class="touch-stick-knob"></div>
+        </div>
+      </div>
+      <div id="touch-aim-zone" class="touch-zone touch-aim-zone">
+        <div id="touch-aim-stick" class="touch-stick">
+          <div class="touch-stick-base"><span class="touch-stick-label">Aim</span></div>
+          <div class="touch-stick-knob">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25.5 4.5l2 2-14 14-3-1 1-3z" fill="#fff6e2"/><path d="M10.5 19.5l2 2-4.5 4.5-2-2z" fill="#f0c36d"/><path d="M6 24l2 2-2 3-3-3z" fill="#8a5a2b"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-interact" class="touch-action-btn interact" type="button" aria-label="Interact (Use)">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l9 9h-5.5v9h-7v-9H7z"/><rect x="9" y="24" width="14" height="3" rx="1.5" opacity=".65"/></svg>
+          <span class="touch-action-label">Use</span>
+        </button>
+        <button id="touch-potion" class="touch-action-btn potion" type="button" aria-label="Drink potion">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4h8v3h-2v5c4 2 6 5 6 9a8 8 0 01-16 0c0-4 2-7 6-9V7h-2z" fill="#7ee0a8"/><path d="M9.5 21a6.5 6.5 0 0013 0c0-2-.7-3.7-2-5H11.5c-1.3 1.3-2 3-2 5z" fill="#e04b5a"/><rect x="11" y="3" width="10" height="3" rx="1" fill="#c9a86a"/></svg>
+          <span class="touch-action-label">Potion</span>
+          <span id="touch-potion-count" class="touch-action-badge">2</span>
+        </button>
+        <button id="touch-dash" class="touch-action-btn dash" type="button" aria-label="Dash">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18h11l-3-4 2-2 7 7-7 7-2-2 3-4H5z" fill="currentColor"/><path d="M12 11h9l-2-3 1.6-1.6L27 13l-6.4 6.6L19 18l2-3h-9z" fill="currentColor" opacity=".45"/></svg>
+          <span class="touch-action-label">Dash</span>
+          <span id="touch-dash-cd" class="touch-action-cd"></span>
+        </button>
+      </div>
+    </div>
+
     <section class="hud-topleft panel">
       <div class="portrait" aria-hidden="true">
         <svg viewBox="0 0 64 64"><defs><radialGradient id="pg" cx="45%" cy="35%"><stop offset="0" stop-color="#4b556b"/><stop offset="1" stop-color="#171b25"/></radialGradient></defs><circle cx="32" cy="32" r="31" fill="url(#pg)"/><path d="M12 54c3-12 11-17 20-17s17 5 20 17z" fill="#7e2a2c"/><path d="M22 43c2-9 5-14 10-14s8 5 10 14c-4 4-16 4-20 0z" fill="#b33a37"/><circle cx="32" cy="25" r="10" fill="#e0b38b"/><path d="M21 24c0-9 5-13 11-13s11 4 11 13c-3-4-6-5-11-5s-8 1-11 5z" fill="#39404f"/><path d="M23 27l18 0-2 4-7 4-7-4z" fill="#2a2f3b" opacity=".85"/><circle cx="28" cy="26" r="1.3" fill="#ffd76a"/><circle cx="36" cy="26" r="1.3" fill="#ffd76a"/></svg>
@@ -99,13 +133,21 @@
       <div class="title-grid">
         <div class="controls-card panel">
           <h3>Controls</h3>
-          <div class="ctrl"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>Move</span></div>
-          <div class="ctrl"><span class="keys"><kbd>Mouse</kbd></span><span>Aim</span></div>
-          <div class="ctrl"><span class="keys"><kbd>LMB</kbd></span><span>Attack</span></div>
-          <div class="ctrl"><span class="keys"><kbd>Space</kbd></span><span>Dash (invulnerable)</span></div>
-          <div class="ctrl"><span class="keys"><kbd>Q</kbd></span><span>Drink potion</span></div>
-          <div class="ctrl"><span class="keys"><kbd>E</kbd></span><span>Interact / descend</span></div>
-          <div class="ctrl"><span class="keys"><kbd>Esc</kbd> / <kbd>P</kbd> / <kbd>M</kbd></span><span>Pause / mute</span></div>
+          <div class="controls-desktop">
+            <div class="ctrl"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>Move</span></div>
+            <div class="ctrl"><span class="keys"><kbd>Mouse</kbd></span><span>Aim</span></div>
+            <div class="ctrl"><span class="keys"><kbd>LMB</kbd></span><span>Attack</span></div>
+            <div class="ctrl"><span class="keys"><kbd>Space</kbd></span><span>Dash (invulnerable)</span></div>
+            <div class="ctrl"><span class="keys"><kbd>Q</kbd></span><span>Drink potion</span></div>
+            <div class="ctrl"><span class="keys"><kbd>E</kbd></span><span>Interact / descend</span></div>
+            <div class="ctrl"><span class="keys"><kbd>Esc</kbd> / <kbd>P</kbd> / <kbd>M</kbd></span><span>Pause / mute</span></div>
+          </div>
+          <div class="controls-touch">
+            <div class="ctrl"><span class="keys">Left stick</span><span>Move</span></div>
+            <div class="ctrl"><span class="keys">Right stick</span><span>Aim &amp; attack</span></div>
+            <div class="ctrl"><span class="keys">Buttons</span><span>Dash · Potion · Use</span></div>
+            <div class="ctrl"><span class="keys">Tap</span><span>Attack nearest enemy</span></div>
+          </div>
         </div>
         <div class="start-card">
           <p class="lore">Mist blankets the catacombs of Valdros. Descend, grow stronger with every find and put an end to <em>Morgrath, the Orc Necromancer King</em>, before his army rises.</p>
@@ -121,7 +163,7 @@
             <button id="btn-seed" class="btn ghost small" type="button" title="Generate random seed">Random</button>
           </div>
           <button id="btn-play" class="btn primary big" type="button">Descend into the crypt</button>
-          <div class="start-foot"><span>Keyboard and mouse recommended</span><button id="btn-mute-title" class="link-btn" type="button">Audio: on</button></div>
+          <div class="start-foot"><span class="desktop-only">Keyboard and mouse recommended</span><span class="touch-only">Touch controls · landscape recommended</span><button id="btn-mute-title" class="link-btn" type="button">Audio: on</button></div>
         </div>
       </div>
     </div>
@@ -135,7 +177,7 @@
       <h2 id="levelup-title" class="modal-title gold">Choose a blessing</h2>
       <p class="modal-sub">The power of the crypt acknowledges you. Select a permanent passive upgrade.</p>
       <div id="upgrade-cards" class="upgrade-cards"></div>
-      <div class="modal-hint">Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to choose</div>
+      <div class="modal-hint"><span class="desktop-only">Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to choose</span><span class="touch-only">Tap a blessing to choose</span></div>
     </div>
   </div>
 
@@ -145,10 +187,15 @@
       <div class="kicker"><span></span> RESPITE <span></span></div>
       <h2 class="modal-title">Paused</h2>
       <div id="pause-stats" class="stats-grid compact"></div>
-      <div class="pause-controls">
+      <div class="pause-controls desktop-only">
         <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div><div><kbd>LMB</kbd> Attack</div>
         <div><kbd>Space</kbd> Dash</div><div><kbd>Q</kbd> Potion</div>
         <div><kbd>E</kbd> Interact</div><div><kbd>Esc</kbd> Resume</div>
+      </div>
+      <div class="pause-controls touch-only">
+        <div>Left stick Move</div><div>Right stick Aim &amp; attack</div>
+        <div>Dash button Dash</div><div>Potion button Heal</div>
+        <div>Use button Interact</div><div>Pause button Resume</div>
       </div>
       <div class="modal-actions">
         <button id="btn-resume" class="btn primary" type="button">Resume</button>

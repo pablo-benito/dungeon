@@ -266,6 +266,30 @@ export class Game {
   // ============================================================
   updateAim() {
     const hero = this.hero, input = this.input, w = this.renderer.w, h = this.renderer.h;
+    // Touch aim stick: screen vector -> world direction. A tap without dragging softly targets the
+    // nearest alerted enemy so mobile players can attack without precisely aiming every swing.
+    const touch = input.touch;
+    if (touch && (touch.aiming || touch.clicked)) {
+      const mag = Math.hypot(touch.aimX, touch.aimY);
+      if (mag > 0.12) {
+        const wx = invIsoX(touch.aimX, touch.aimY), wy = invIsoY(touch.aimX, touch.aimY);
+        const l = Math.hypot(wx, wy);
+        if (l > 1e-4) { hero.aimX = wx / l; hero.aimY = wy / l; }
+        return;
+      }
+      let best = null, bestD = 4.6 * 4.6;
+      for (const e of this.enemies) {
+        if (!e.alive || !e.alerted) continue;
+        const dd = (e.x - hero.x) ** 2 + (e.y - hero.y) ** 2;
+        if (dd < bestD) { bestD = dd; best = e; }
+      }
+      if (best) {
+        const dx = best.x - hero.x, dy = best.y - hero.y;
+        const l = Math.hypot(dx, dy);
+        if (l > 1e-4) { hero.aimX = dx / l; hero.aimY = dy / l; }
+      }
+      return;
+    }
     const ox = w / 2 - this.cam.x, oy = h / 2 - this.cam.y;
     const sx = input.mouse.x - ox, sy = input.mouse.y - oy - 14;
     const wx = invIsoX(sx, sy), wy = invIsoY(sx, sy);
@@ -352,7 +376,7 @@ export class Game {
     if (input.consume('KeyQ')) this.drinkPotion();
 
     // Attack.
-    if ((input.mouse.down || input.mouse.clicked) && hero.attackCd <= 0 && hero.dashT <= 0) this.startSwing();
+    if ((input.mouse.down || input.mouse.clicked || input.touch.attack || input.touch.clicked) && hero.attackCd <= 0 && hero.dashT <= 0) this.startSwing();
     if (hero.swingT > 0) {
       hero.swingT = Math.max(0, hero.swingT - dt);
       if (!hero.swingHit && hero.swingT <= hero.swingDur * 0.56) {
