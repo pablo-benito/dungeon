@@ -32,8 +32,10 @@ JS_GENERATION = """(() => {
   const g = window.__game;
   const seeds = %s;
   const out = { floors: 0, errors: [], issues: [], chests: 0, enemies: 0, bossHp: 0,
-                byType: {}, byFloor: [{}, {}, {}] };
-  function bfs(d, sx, sy) {
+                byType: {}, byFloor: [{}, {}, {}],
+                props: {}, altars: 0, altarOutcomes: {}, carpets: 0, bones: 0, webs: 0,
+                floorsWithAltar: 0, floorsWithCarpet: 0, floorsWithBones: 0, floorsWithWebs: 0 };
+  function bfs(d, sx, sy, passable) {
     const W = d.width, H = d.height, seen = new Uint8Array(W * H), q = [sy * W + sx];
     seen[sy * W + sx] = 1;
     let head = 0;
@@ -43,6 +45,7 @@ JS_GENERATION = """(() => {
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const ni = ny * W + nx;
         if (seen[ni] || d.tiles[ni] !== 1) continue;
+        if (passable && d.navBlocked[ni]) continue;
         seen[ni] = 1; q.push(ni);
       }
     }
@@ -77,6 +80,60 @@ JS_GENERATION = """(() => {
         for (const ch of d.chests) checkTile('chest', Math.floor(ch.x), Math.floor(ch.y));
         out.chests += d.chests.length;
         if (d.chests.length < 1) out.issues.push(seed + '/' + f + ': no chests');
+
+        // --- Dungeon dressing checks ---
+        const W = d.width, solidTiles = new Set();
+        let floorAltars = 0, floorCarpets = d.carpets.length, floorBones = d.bones.length, floorWebs = 0;
+        for (const p of d.props) {
+          out.props[p.type] = (out.props[p.type] || 0) + 1;
+          const i = p.ty * W + p.tx;
+          if (p.tx < 0 || p.ty < 0 || p.tx >= d.width || p.ty >= d.height || d.tiles[i] !== 1)
+            out.issues.push(seed + '/' + f + ': prop ' + p.type + ' not on floor (' + p.tx + ',' + p.ty + ')');
+          else if (d.roomId[i] !== p.roomId)
+            out.issues.push(seed + '/' + f + ': prop ' + p.type + ' room mismatch');
+          if (p.solid) {
+            if (solidTiles.has(i)) out.issues.push(seed + '/' + f + ': two solid props on tile ' + p.tx + ',' + p.ty);
+            solidTiles.add(i);
+            if (!d.navBlocked[i]) out.issues.push(seed + '/' + f + ': solid prop ' + p.type + ' does not block navigation');
+          }
+          if (p.type === 'altar') {
+            floorAltars++; out.altars++;
+            out.altarOutcomes[p.outcome] = (out.altarOutcomes[p.outcome] || 0) + 1;
+            if (p.outcome !== 'heal' && p.outcome !== 'trap') out.issues.push(seed + '/' + f + ': altar with invalid outcome');
+            if (p.used) out.issues.push(seed + '/' + f + ': altar starts used');
+          }
+        }
+        for (let i = 0; i < d.webAt.length; i++) if (d.webAt[i]) floorWebs++;
+        out.carpets += floorCarpets; out.bones += floorBones; out.webs += floorWebs;
+        if (floorAltars > 0) out.floorsWithAltar++;
+        if (floorCarpets > 0) out.floorsWithCarpet++;
+        if (floorBones > 0) out.floorsWithBones++;
+        if (floorWebs > 0) out.floorsWithWebs++;
+
+        // Passable BFS (respecting solid furniture): rooms, stairs/boss/chests and altars stay reachable.
+        const walk = bfs(d, sx, sy, true);
+        for (const r of d.rooms) {
+          let ok = false;
+          for (let y = r.y; y < r.y + r.h && !ok; y++) for (let x = r.x; x < r.x + r.w; x++)
+            if (walk[y * W + x]) { ok = true; break; }
+          if (!ok) out.issues.push(seed + '/' + f + ': room ' + r.id + ' unreachable with furniture');
+        }
+        const nearReach = (tx, ty) => {
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) {
+            const nx = tx + dx, ny = ty + dy;
+            if (nx >= 0 && ny >= 0 && nx < d.width && ny < d.height && walk[ny * W + nx]) return true;
+          }
+          return false;
+        };
+        if (f < 2) {
+          if (st && !walk[st.ty * W + st.tx]) out.issues.push(seed + '/' + f + ': stairs unreachable with furniture');
+        } else if (d.boss && !walk[Math.floor(d.boss.y) * W + Math.floor(d.boss.x)]) out.issues.push(seed + '/2: boss spot unreachable with furniture');
+        for (const ch of d.chests) {
+          if (!nearReach(ch.tx, ch.ty)) out.issues.push(seed + '/' + f + ': chest unreachable with furniture');
+        }
+        for (const p of d.props) {
+          if (p.type === 'altar' && !nearReach(p.tx, p.ty)) out.issues.push(seed + '/' + f + ': altar unreachable');
+        }
         if (g.enemies.length < 8) out.issues.push(seed + '/' + f + ': too few enemies (' + g.enemies.length + ')');
         out.enemies += g.enemies.length;
         for (const e of g.enemies) {
@@ -192,6 +249,18 @@ async def amain(argv):
                     and not gen['byFloor'][0].get('chaos', 0)
                     and gen['byFloor'][1].get('chaos', 0) > 0 and gen['byFloor'][2].get('chaos', 0) > 0,
                     ', '.join(f'{k}:{v}' for k, v in sorted(gen['byType'].items())))
+            new_props = ('bookshelf', 'weaponrack', 'table', 'statue', 'altar')
+            s.check('New dungeon dressing spawns on every seed',
+                    all(gen['props'].get(t, 0) > 0 for t in new_props),
+                    ', '.join(f'{k}:{gen["props"].get(k, 0)}' for k in new_props))
+            s.check('Altars, carpets, bones and cobwebs spread across all floors',
+                    gen['floorsWithAltar'] == gen['floors'] and gen['floorsWithCarpet'] == gen['floors']
+                    and gen['floorsWithBones'] == gen['floors'] and gen['floorsWithWebs'] == gen['floors'],
+                    f"altars {gen['floorsWithAltar']}/{gen['floors']}, carpets {gen['floorsWithCarpet']}/{gen['floors']}, "
+                    f"bones {gen['floorsWithBones']}/{gen['floors']}, webs {gen['floorsWithWebs']}/{gen['floors']}")
+            s.check('Altars can be both blessing and trap',
+                    gen['altarOutcomes'].get('heal', 0) > 0 and gen['altarOutcomes'].get('trap', 0) > 0,
+                    ', '.join(f'{k}:{v}' for k, v in sorted(gen['altarOutcomes'].items())))
 
             s.section(f'AI and combat simulation ({len(SEEDS_AI)} seeds × 3 floors × 420 steps)')
             ai = await c.eval(JS_AI % repr(SEEDS_AI).replace("'", '"'))

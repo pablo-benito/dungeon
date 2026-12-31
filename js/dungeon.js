@@ -25,6 +25,13 @@ const WALL_TOP = [54, 59, 75];
 const WALL_LEFT = [35, 39, 51];
 const WALL_RIGHT = [42, 47, 61];
 
+const RUG_PALETTES = [
+  { base: [94, 34, 44], trim: [198, 154, 82], dark: [56, 19, 27], motif: [148, 60, 66] },   // crimson
+  { base: [44, 62, 92], trim: [184, 168, 122], dark: [25, 37, 57], motif: [70, 94, 132] },    // indigo
+  { base: [58, 82, 62], trim: [198, 180, 120], dark: [33, 51, 38], motif: [84, 116, 86] },    // moss
+  { base: [78, 48, 94], trim: [210, 148, 212], dark: [45, 26, 57], motif: [114, 70, 136] },   // ritual
+];
+
 const rgb = (c, d = 0) => `rgb(${clamp(c[0] + d, 0, 255) | 0},${clamp(c[1] + d, 0, 255) | 0},${clamp(c[2] + d, 0, 255) | 0})`;
 const idxOf = (d, x, y) => y * d.width + x;
 const inside = (d, x, y) => x >= 0 && y >= 0 && x < d.width && y < d.height;
@@ -102,6 +109,8 @@ export function generateDungeon(seedStr, floorIdx) {
     navBlocked: new Uint8Array(W * H),
     corridorRevealed: [],
     rooms: [], props: [], obstacles: [], chests: [], torches: [], enemySpecs: [],
+    carpets: [], rugAt: new Int16Array(W * H), bones: [], boneAt: new Uint8Array(W * H),
+    webAt: new Uint8Array(W * H),
     stairs: null, boss: null, spawn: { x: 0, y: 0 }, spawnRoom: 0,
   };
 
@@ -254,6 +263,188 @@ export function generateDungeon(seedStr, floorIdx) {
     }
   }
 
+  // 6b. Dungeon dressing: furniture, altars, carpets, bones and cobwebs.
+  // A separate RNG keeps the existing layout (pillars, chests, enemies, torches)
+  // unchanged for a given seed.
+  const decorRng = makeRng(`${seed}|decor|1`);
+  const dInt = (a, b) => a + Math.floor(decorRng() * (b - a + 1));
+  const dPick = (arr) => arr[Math.floor(decorRng() * arr.length) % arr.length];
+  const shuffle = (arr) => {
+    for (let k = arr.length - 1; k > 0; k--) {
+      const j = Math.floor(decorRng() * (k + 1));
+      [arr[k], arr[j]] = [arr[j], arr[k]];
+    }
+    return arr;
+  };
+  const occupied = new Set();
+  for (const p of d.props) occupied.add(p.ty * W + p.tx);
+  for (const c of d.chests) occupied.add(c.ty * W + c.tx);
+  const reserved = new Set();
+  const reserveAround = (tx, ty, rad) => {
+    for (let oy = -rad; oy <= rad; oy++) for (let ox = -rad; ox <= rad; ox++) {
+      const nx = tx + ox, ny = ty + oy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < H) reserved.add(ny * W + nx);
+    }
+  };
+  for (const c of d.chests) reserveAround(c.tx, c.ty, 1);
+  const decorSpawnTile = centerTile(startRoom), decorFarTile = centerTile(far);
+  reserveAround(decorSpawnTile.x, decorSpawnTile.y, 1);
+  reserveAround(decorFarTile.x, decorFarTile.y, 1);
+  if (cfg.boss) reserveAround(Math.floor(far.cx), Math.floor(far.cy - 1.3), 1);
+  // Keep the centre of every room clear for movement, stairs, portal and boss.
+  for (const r of rooms) {
+    for (let ty = r.y; ty < r.y + r.h; ty++) for (let tx = r.x; tx < r.x + r.w; tx++) {
+      if (Math.hypot(tx + 0.5 - r.cx, ty + 0.5 - r.cy) < 2.1) reserved.add(ty * W + tx);
+    }
+  }
+  const nearCorridor = (r, tx, ty) => {
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const nx = tx + ox, ny = ty + oy;
+      if (isFloor(d, nx, ny) && roomAt(d, nx, ny) !== r.id) return true;
+    }
+    return false;
+  };
+  const canUseDecorTile = (r, tx, ty) => {
+    if (tx < r.x || tx >= r.x + r.w || ty < r.y || ty >= r.y + r.h) return false;
+    const i = ty * W + tx;
+    if (!isFloor(d, tx, ty) || d.roomId[i] !== r.id) return false;
+    if (d.navBlocked[i] || occupied.has(i) || reserved.has(i)) return false;
+    return !nearCorridor(r, tx, ty);
+  };
+  const addDecorProp = (type, tx, ty, r, roomId, extra = {}) => {
+    const x = tx + 0.5, y = ty + 0.5;
+    const prop = { type, tx, ty, x, y, r, roomId, solid: true, phase: decorRng() * 6, variant: dInt(0, 2), ...extra };
+    d.props.push(prop);
+    d.navBlocked[ty * W + tx] = 1;
+    occupied.add(ty * W + tx);
+    addObstacle(x, y, r, type, roomId, prop);
+    return prop;
+  };
+  const collectWallSpots = (r, rad, margin) => {
+    const out = [];
+    for (let ty = r.y; ty < r.y + r.h; ty++) for (let tx = r.x; tx < r.x + r.w; tx++) {
+      if (!canUseDecorTile(r, tx, ty)) continue;
+      const sides = [];
+      if (!isFloor(d, tx - 1, ty)) sides.push('x');
+      if (!isFloor(d, tx, ty - 1)) sides.push('y');
+      if (!sides.length) continue;
+      if (circleHitsExisting(tx + 0.5, ty + 0.5, rad, d.obstacles, margin)) continue;
+      out.push({ tx, ty, sides });
+    }
+    return shuffle(out);
+  };
+  const placeWallProp = (r, type, rad, extra = {}, margin = 0.24) => {
+    const spots = collectWallSpots(r, rad, margin);
+    if (!spots.length) return null;
+    const s = spots[0];
+    return addDecorProp(type, s.tx, s.ty, rad, r.id, { wall: dPick(s.sides), ...extra });
+  };
+  const placeOpenProp = (r, type, rad, extra = {}) => {
+    const spots = [];
+    for (let ty = r.y + 1; ty <= r.y + r.h - 2; ty++) for (let tx = r.x + 1; tx <= r.x + r.w - 2; tx++) {
+      if (!canUseDecorTile(r, tx, ty)) continue;
+      let free = true;
+      for (let oy = -1; oy <= 1 && free; oy++) for (let ox = -1; ox <= 1; ox++) {
+        const nx = tx + ox, ny = ty + oy;
+        if (!isFloor(d, nx, ny) || roomAt(d, nx, ny) !== r.id || d.navBlocked[ny * W + nx]) { free = false; break; }
+      }
+      if (!free) continue;
+      if (circleHitsExisting(tx + 0.5, ty + 0.5, rad, d.obstacles, 0.28)) continue;
+      spots.push([tx, ty]);
+    }
+    if (!spots.length) return null;
+    const [tx, ty] = dPick(spots);
+    return addDecorProp(type, tx, ty, rad, r.id, extra);
+  };
+
+  // Altars first so they always get a good wall spot (1 on floor I, 2 on deeper floors).
+  const altarTarget = floorIdx === 0 ? 1 : 2;
+  let altarsPlaced = 0;
+  for (const r of shuffle(rooms.slice())) {
+    if (altarsPlaced >= altarTarget) break;
+    const outcome = decorRng() < 0.42 ? 'trap' : 'heal';
+    if (placeWallProp(r, 'altar', 0.38, { used: false, outcome }, 0.34)) altarsPlaced++;
+  }
+
+  for (const r of rooms) {
+    const isBoss = r.isBoss;
+    // Bookshelves and weapon racks along the back walls.
+    const shelves = isBoss ? (decorRng() < 0.6 ? 1 : 0) : dInt(0, 2);
+    for (let k = 0; k < shelves; k++) placeWallProp(r, 'bookshelf', 0.34, {}, 0.22);
+    let racks = dInt(0, 1);
+    if (r.w >= 10 && decorRng() < 0.35) racks++;
+    if (isBoss) racks = decorRng() < 0.5 ? 1 : 0;
+    for (let k = 0; k < racks; k++) placeWallProp(r, 'weaponrack', 0.34, {}, 0.22);
+    // Statues near the walls (more in the boss room).
+    const statues = isBoss ? dInt(2, 4) : dInt(0, 2);
+    for (let k = 0; k < statues; k++) placeWallProp(r, 'statue', 0.36, {}, 0.2);
+    // Tables with integrated chairs in the open area (never in the boss arena).
+    if (!isBoss) {
+      let tables = decorRng() < 0.75 ? 1 : 0;
+      if (r.w >= 10 && r.h >= 9 && decorRng() < 0.3) tables++;
+      for (let k = 0; k < tables; k++) placeOpenProp(r, 'table', 0.42);
+    }
+  }
+
+  // Carpets (floor layer), one per room at most; the boss room gets a large one.
+  const addCarpet = (r, x, y, w, h, style) => {
+    if (w < 2 || h < 2) return null;
+    x = clamp(x, r.x + 1, r.x + r.w - 1 - w);
+    y = clamp(y, r.y + 1, r.y + r.h - 1 - h);
+    for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) {
+      const i = ty * W + tx;
+      if (d.roomId[i] !== r.id || !isFloor(d, tx, ty) || d.rugAt[i]) return null;
+    }
+    const rug = { x, y, w, h, style: style % RUG_PALETTES.length, seed: decorRng() };
+    d.carpets.push(rug);
+    const idx = d.carpets.length;
+    for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) d.rugAt[ty * W + tx] = idx;
+    return rug;
+  };
+  for (const r of rooms) {
+    if (r.isBoss) {
+      const w = clamp(r.w - 4, 3, 5), h = clamp(r.h - 4, 3, 5);
+      addCarpet(r, Math.floor(r.cx - w / 2), Math.floor(r.cy - h / 2), w, h, 3);
+      continue;
+    }
+    if (decorRng() > (r.isSpawn ? 1 : 0.78)) continue;
+    const w = dInt(2, Math.max(2, Math.min(4, r.w - 2)));
+    const h = dInt(2, Math.max(2, Math.min(4, r.h - 2)));
+    const bx = decorRng() < 0.5 ? 0 : dInt(-2, 2);
+    const by = decorRng() < 0.5 ? 0 : dInt(-2, 2);
+    addCarpet(r, Math.round(r.cx - w / 2) + bx, Math.round(r.cy - h / 2) + by, w, h, r.style);
+  }
+
+  // Bones: small non-blocking floor decals in every room.
+  for (const r of rooms) {
+    const count = r.isBoss ? dInt(2, 4) : dInt(1, 3);
+    for (let k = 0; k < count; k++) {
+      for (let tries = 0; tries < 24; tries++) {
+        const tx = dInt(r.x, r.x + r.w - 1), ty = dInt(r.y, r.y + r.h - 1);
+        const i = ty * W + tx;
+        if (d.roomId[i] !== r.id || !isFloor(d, tx, ty)) continue;
+        if (d.boneAt[i] || d.rugAt[i] || d.navBlocked[i]) continue;
+        if (tx === decorSpawnTile.x && ty === decorSpawnTile.y) continue;
+        if (tx === decorFarTile.x && ty === decorFarTile.y) continue;
+        const kind = dInt(1, 3);
+        d.boneAt[i] = kind;
+        d.bones.push({ tx, ty, kind });
+        break;
+      }
+    }
+  }
+
+  // Cobwebs on the visible wall faces.
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    if (d.tiles[i] !== T_WALL) continue;
+    let bits = 0;
+    if (isFloor(d, x + 1, y) && hash2(x, y, seedNum + 401) < 0.2) bits |= 1;
+    if (isFloor(d, x, y + 1) && hash2(x, y, seedNum + 409) < 0.2) bits |= 2;
+    d.webAt[i] = bits;
+  }
+
   // 7. Spawn point, stairs or portal.
   const ctSpawn = centerTile(startRoom);
   d.spawn = { x: ctSpawn.x + 0.5, y: ctSpawn.y + 0.5 };
@@ -350,7 +541,7 @@ export function generateDungeon(seedStr, floorIdx) {
     }
     return seen;
   };
-  for (let pass = 0; pass < 10; pass++) {
+  for (let pass = 0; pass < 40; pass++) {
     const reach = structuralReach(false);
     const bad = [];
     for (const r of rooms) {
@@ -514,6 +705,11 @@ function drawFloorTile(ctx, d, tx, ty, cx, cy) {
     ctx.ellipse(cx + 7, cy + HH + 1, 3, 1.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Carpets (static floor layer).
+  const tileI = ty * W + tx;
+  const rugIdx = d.rugAt ? d.rugAt[tileI] : 0;
+  if (rugIdx > 0 && d.carpets[rugIdx - 1]) drawRugTile(ctx, d, d.carpets[rugIdx - 1], tx, ty, cx, cy);
+
   // Boss room: ritual circle around the centre.
   if (rid >= 0 && d.rooms[rid].isBoss) {
     const r = d.rooms[rid];
@@ -530,6 +726,10 @@ function drawFloorTile(ctx, d, tx, ty, cx, cy) {
       ctx.beginPath(); ctx.arc(cx, cy + HH, 2.2, 0, Math.PI * 2); ctx.fill();
     }
   }
+
+  // Bones scattered on the floor.
+  const boneKind = d.boneAt ? d.boneAt[tileI] : 0;
+  if (boneKind) drawBoneTile(ctx, boneKind, tx, ty, cx, cy + HH);
 
   // Slab edge on front borders (cutaway).
   const fRight = isFloor(d, tx + 1, ty);
@@ -559,6 +759,108 @@ function drawFloorTile(ctx, d, tx, ty, cx, cy) {
     if (!fDown) { ctx.moveTo(cx - HW, cy + HH + 1); ctx.lineTo(cx, cy + TH + 1); }
     ctx.stroke();
   }
+}
+
+function drawRugTile(ctx, d, rug, tx, ty, cx, cy) {
+  const cyd = cy + HH;
+  const W = d.width;
+  const id = d.rugAt[ty * W + tx];
+  const same = (x, y) => x >= 0 && y >= 0 && x < W && y < d.height && d.rugAt[y * W + x] === id;
+  const pal = RUG_PALETTES[rug.style % RUG_PALETTES.length];
+  const bx = tx - rug.x, by = ty - rug.y;
+  const h = hash2(tx, ty, d.seedNum + 501);
+  ctx.save();
+  diamond(ctx, cx, cyd, HW - 1.2, HH - 0.6);
+  ctx.fillStyle = rgb(pal.base, Math.round((h - 0.5) * 9));
+  ctx.fill();
+  ctx.save();
+  diamond(ctx, cx, cyd, HW - 1.2, HH - 0.6);
+  ctx.clip();
+  // Woven geometric motif, alternating across the rug.
+  if ((bx + by) % 2 === 0) {
+    ctx.globalAlpha = 0.55;
+    diamond(ctx, cx, cyd, 11, 5.5); ctx.fillStyle = rgb(pal.motif, 0); ctx.fill();
+    ctx.globalAlpha = 0.5;
+    diamond(ctx, cx, cyd, 5.5, 2.75); ctx.fillStyle = rgb(pal.trim, 0); ctx.fill();
+  } else {
+    ctx.globalAlpha = 0.32;
+    diamond(ctx, cx, cyd, 4.5, 2.25); ctx.fillStyle = rgb(pal.dark, 0); ctx.fill();
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = rgb(pal.trim, 0);
+    ctx.beginPath(); ctx.arc(cx, cyd, 1.7, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  // Trim along outer edges of the rug.
+  ctx.strokeStyle = rgb(pal.trim, 0);
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.85;
+  if (!same(tx, ty - 1)) { ctx.beginPath(); ctx.moveTo(cx, cyd - HH + 0.8); ctx.lineTo(cx + HW - 1.2, cyd); ctx.stroke(); }
+  if (!same(tx + 1, ty)) { ctx.beginPath(); ctx.moveTo(cx + HW - 1.2, cyd); ctx.lineTo(cx, cyd + HH - 0.8); ctx.stroke(); }
+  if (!same(tx, ty + 1)) { ctx.beginPath(); ctx.moveTo(cx - HW + 1.2, cyd); ctx.lineTo(cx, cyd + HH - 0.8); ctx.stroke(); }
+  if (!same(tx - 1, ty)) { ctx.beginPath(); ctx.moveTo(cx, cyd - HH + 0.8); ctx.lineTo(cx - HW + 1.2, cyd); ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawBoneTile(ctx, kind, tx, ty, cx, cyd) {
+  const h1 = hash2(tx + 7, ty + 3, 91), h2 = hash2(tx + 1, ty + 9, 97);
+  const ox = cx + (h1 - 0.5) * 10, oy = cyd + 1 + (h2 - 0.5) * 5;
+  const col = 'rgba(214,205,181,0.8)', shade = 'rgba(80,70,54,0.55)';
+  ctx.save();
+  ctx.translate(ox, oy);
+  if (kind === 1) {
+    // Skull.
+    ctx.fillStyle = col; ctx.strokeStyle = shade; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.ellipse(0, -1.6, 4.4, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2b251d';
+    ctx.beginPath(); ctx.arc(-1.6, -1.6, 1.05, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(1.6, -1.6, 1.05, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col; ctx.fillRect(-1.9, 0.9, 3.8, 2);
+    ctx.strokeStyle = shade;
+    ctx.beginPath(); ctx.moveTo(-0.8, 1); ctx.lineTo(-0.8, 2.6); ctx.moveTo(0.8, 1); ctx.lineTo(0.8, 2.6); ctx.stroke();
+  } else if (kind === 2) {
+    // Crossed long bones.
+    ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.moveTo(-6, 2.2); ctx.lineTo(6, -2.2); ctx.moveTo(-6, -2.2); ctx.lineTo(6, 2.2); ctx.stroke();
+    ctx.fillStyle = col;
+    for (const [bx, by] of [[-6, 2.2], [6, -2.2], [-6, -2.2], [6, 2.2]]) {
+      ctx.beginPath(); ctx.arc(bx, by, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    // Ribs / scattered shards.
+    ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineWidth = 1.8;
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath();
+      ctx.moveTo(-5 + k * 3, 1.6);
+      ctx.quadraticCurveTo(-2 + k * 2.4, -2 - k, 2 + k * 2.6, -0.4 + k * 0.6);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(214,205,181,0.75)';
+    ctx.beginPath(); ctx.arc(-5, 2, 1.3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCobweb(ctx, x, y, side, scale = 1) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(222,228,240,0.4)';
+  ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+  const rays = [];
+  for (let i = 0; i < 4; i++) {
+    const ang = side < 0 ? Math.PI - 0.12 - i * 0.24 : 0.12 + i * 0.24;
+    const r = (12 + (i % 2) * 4) * scale;
+    const ex = x + Math.cos(ang) * r, ey = y + Math.sin(ang) * r;
+    rays.push([ex, ey]);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
+  }
+  for (const t of [0.42, 0.76]) {
+    ctx.beginPath();
+    rays.forEach(([ex, ey], i) => {
+      const px = x + (ex - x) * t, py = y + (ey - y) * t;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawWallTile(ctx, d, tx, ty, cx, cy) {
@@ -625,6 +927,9 @@ function drawWallTile(ctx, d, tx, ty, cx, cy) {
     ctx.beginPath(); ctx.ellipse(cx - 9, cy + HH - WALL_H + 1, 5, 1.8, -0.2, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(cx - 17, cy - WALL_H + 15, 3.2, 4.5, 0.25, 0, Math.PI * 2); ctx.fill();
   }
+  const web = d.webAt ? d.webAt[ty * d.width + tx] : 0;
+  if (web & 1) drawCobweb(ctx, R[0] - 1, R[1] + 1, -1, 1);
+  if (web & 2) drawCobweb(ctx, L[0] + 1, L[1] + 1, 1, 1);
 }
 
 export function buildBaseCache(d) {

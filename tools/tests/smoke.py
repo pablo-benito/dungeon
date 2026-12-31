@@ -3,7 +3,7 @@
 
 Plays through a real run with keyboard and mouse input (CDP) and checks:
 error-free loading, title, start, WASD/arrow movement, dash, combat with a real
-click, loot, potion, chest, pause, mute, floor descent with E,
+click, loot, potion, chest, altar (blessing and trap), pause, mute, floor descent with E,
 boss alert and patterns, final fury, victory, defeat and modal buttons.
 
 Usage:
@@ -311,6 +311,70 @@ async def step_chest(s):
             f"{max(info['dropped'], info['pickups'])} items dropped, coins {before['coins']} → {info['coins']}, item: {info['item']}")
 
 
+async def step_altar(s):
+    c = s.c
+    info = await c.eval("""(() => {
+      const g = window.__game, d = g.dungeon, h = g.hero;
+      const a = d.props.find(p => p.type === 'altar' && !p.used);
+      if (!a) return { none: true };
+      window.__altar = a;
+      const room = d.rooms[a.roomId];
+      const dx = Math.sign(room.cx - a.x) || 0.7, dy = Math.sign(room.cy - a.y) || 0.7;
+      h.x = a.x + dx * 0.75; h.y = a.y + dy * 0.75;
+      h.invuln = 1e9; h.dashInvuln = 0; h.dead = false;
+      h.hp = Math.round(h.stats.maxHp * 0.4);
+      a.used = false; a.outcome = 'heal';
+      return { hp: h.hp, maxHp: h.stats.maxHp };
+    })()""")
+    if info.get('none'):
+        s.check('Altar interaction (heal and trap)', False, 'no altar generated on the first floor')
+        return
+    try:
+        await c.wait_for("document.getElementById('prompt-text').textContent === 'Use altar'", timeout=2.5)
+        prompt = True
+    except TimeoutError:
+        prompt = False
+    s.check('Near an altar the «Use altar» prompt appears', prompt)
+
+    # Blessing outcome.
+    await c.key_down('KeyE', 'e')
+    await asyncio.sleep(0.05)
+    await c.key_up('KeyE', 'e')
+    await asyncio.sleep(0.35)
+    heal = await c.eval("""(() => { const g = window.__game, h = g.hero, a = window.__altar;
+      return { hp: +h.hp.toFixed(1), maxHp: h.stats.maxHp, used: a.used, promptHidden: document.getElementById('prompt').classList.contains('hidden') }; })()""")
+    s.check('Altar blessing with E: heals, consumes the altar and hides the prompt',
+            heal['hp'] > info['hp'] and heal['used'] and heal['promptHidden'],
+            f"health {info['hp']} → {heal['hp']:.0f}/{heal['maxHp']}, used: {heal['used']}")
+    await s.shot('04b-altar')
+
+    # Trap outcome on the same altar (reset and force the result).
+    await c.eval("""(() => { const g = window.__game, h = g.hero, a = window.__altar;
+      a.used = false; a.outcome = 'trap';
+      h.hp = h.stats.maxHp; h.invuln = 0; h.dashInvuln = 0; return 1; })()""")
+    await c.key_down('KeyE', 'e')
+    await asyncio.sleep(0.05)
+    await c.key_up('KeyE', 'e')
+    await asyncio.sleep(0.35)
+    trap = await c.eval("""(() => { const g = window.__game, h = g.hero, a = window.__altar;
+      h.invuln = 1e9;
+      return { hp: +h.hp.toFixed(1), maxHp: h.stats.maxHp, used: a.used, state: g.state,
+               toasts: document.getElementById('toasts').innerText }; })()""")
+    s.check('Altar trap: damages the hero, consumes the altar and warns',
+            trap['hp'] < trap['maxHp'] and trap['used'] and trap['state'] == 'playing' and 'trap' in trap['toasts'].lower(),
+            f"health {trap['maxHp']} → {trap['hp']:.0f}, state: {trap['state']}")
+    # A spent altar cannot be triggered again.
+    before = trap['hp']
+    await c.eval("(() => { const g = window.__game, h = g.hero; h.hp = 50; h.invuln = 1e9; return 1; })()")
+    await c.key_down('KeyE', 'e')
+    await asyncio.sleep(0.05)
+    await c.key_up('KeyE', 'e')
+    await asyncio.sleep(0.25)
+    again = await c.eval("window.__game.hero.hp")
+    s.check('Spent altar cannot be used again', abs(again - 50) < 0.01, f"health {before:.0f} → reset 50 → {again:.0f}")
+    await c.eval("(() => { const g = window.__game, h = g.hero; h.hp = h.stats.maxHp; h.invuln = 1e9; return 1; })()")
+
+
 async def step_pause_mute(s):
     c = s.c
     await c.key('Escape', 'Escape')
@@ -550,6 +614,8 @@ async def run(s):
     await step_combat(s)
     await step_potion(s)
     await step_chest(s)
+    s.section('Altars')
+    await step_altar(s)
     s.section('Pause and audio')
     await step_pause_mute(s)
     s.section('Floor descent with E')

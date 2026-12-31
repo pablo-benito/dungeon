@@ -275,6 +275,16 @@ export class AudioEngine {
           for (let i = 0; i < 3; i++) this._tone(300 + i * 90, 0.12, { type: 'sine', vol: 0.1, to: 560 + i * 80, when: t + i * 0.075, dest: sb });
           this._tone(523, 0.35, { type: 'sine', vol: 0.06, when: t + 0.24, dest: sb });
           break;
+        case 'altarHeal':
+          [392, 523.25, 659.25, 783.99].forEach((f, i) => this._tone(f, 0.5, { type: 'sine', vol: 0.085, when: t + i * 0.06, dest: sb, attack: 0.03 }));
+          this._tone(1046.5, 0.7, { type: 'triangle', vol: 0.045, when: t + 0.26, dest: sb });
+          this._noise(t, 0.6, { vol: 0.04, type: 'highpass', freq: 5200, dest: sb, attack: 0.12 });
+          break;
+        case 'altarTrap':
+          this._noise(t, 0.3, { vol: 0.28, type: 'lowpass', freq: 1200, to: 180, dest: sb });
+          this._tone(146.8, 0.4, { type: 'sawtooth', vol: 0.16, to: 62, when: t, dest: sb, cutoff: 600 });
+          this._tone(311.1, 0.32, { type: 'square', vol: 0.08, to: 98, when: t + 0.02, dest: sb, cutoff: 700 });
+          break;
         case 'dash':
           this._noise(t, 0.2, { vol: 0.2, type: 'bandpass', freq: 1700, q: 1.1, to: 330, dest: sb });
           this._tone(520, 0.14, { type: 'sine', vol: 0.05, to: 980, when: t, dest: sb });

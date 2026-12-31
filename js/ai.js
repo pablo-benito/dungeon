@@ -19,7 +19,7 @@ export function hasLineOfSight(d, x0, y0, x1, y1) {
   }
   const d2 = dx * dx + dy * dy;
   for (const o of d.obstacles) {
-    if (o.kind !== 'pillar') continue;
+    if (o.kind !== 'pillar' && o.kind !== 'bookshelf' && o.kind !== 'statue' && o.kind !== 'altar' && o.kind !== 'weaponrack') continue;
     const t = clamp(((o.x - x0) * dx + (o.y - y0) * dy) / d2, 0, 1);
     const px = x0 + dx * t - o.x, py = y0 + dy * t - o.y;
     if (px * px + py * py < o.r * o.r * 0.36) return false;

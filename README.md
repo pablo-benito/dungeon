@@ -39,7 +39,7 @@ Then open `http://<your-computer-ip>:8000` on the phone (make sure the phone and
 | Attack (arc slash) | Left click (hold to attack again as soon as it is ready) |
 | Dash (invulnerable) | `Space` |
 | Drink potion | `Q` |
-| Interact / open chest / descend | `E` |
+| Interact / open chest / use altar / descend | `E` |
 | Pause | `Esc` or `P` |
 | Mute / unmute audio | `M` or the speaker button |
 
@@ -54,7 +54,7 @@ On the upgrade screens you can also pick with the `1`, `2` and `3` keys.
 | Attack (arc slash) | Hold the right stick: aims and attacks continuously. A quick tap on the right side auto-aims at the nearest aware enemy |
 | Dash (invulnerable) | **Dash** button |
 | Drink potion | **Potion** button (shows remaining charges) |
-| Interact / open chest / descend | **Use** button (pulses when something can be interacted with) |
+| Interact / open chest / use altar / descend | **Use** button (pulses when something can be interacted with) |
 | Pause | Pause button in the top-right corner |
 | Pick a blessing | Tap the card |
 
@@ -63,6 +63,8 @@ The virtual sticks are dynamic: each appears under your thumb when you touch its
 ## Features
 
 - **Seed-based procedural dungeon**: 3 floors (The Catacombs, The Drowned Galleries and The Throne of Bones) with rooms, corridors, pillars, torches, chests and enemies placed deterministically. The same seed always generates the same crypt; type another one or press **Random** on the title screen to change dungeon.
+- **Dungeon dressing in every room**: bookshelves full of books, tables with integrated chairs, stone statues (intact, knight or broken), weapon racks, altars, patterned rugs, scattered bones/skulls and cobwebs on the walls. Solid furniture blocks movement and line of sight; rugs, bones and cobwebs are decorative floor/wall layers.
+- **Interactive altars**: walk up and press `E` / **Use**. Each altar is a one-use gamble determined by the seed: about 60 % bless the hero (restoring 35 % of max health) and about 40 % are traps (dark burst, camera shake and 18 % max-health damage, reduced by armor). Used altars change their appearance (blessed glow or cracked and blackened).
 - **2:1 isometric camera** with depth sorting (y-sorting), torch lights, fog of war, minimap and room-based exploration: the enemies in a room wake up when you enter it.
 - **Hero**: 8-direction screen-relative movement, arc attack with crits, knockback and lifesteal, dash with invulnerability and afterimage trail, potions and healing.
 - **Enemies with state-machine AI** (`idle`, `alert`, `chase`, `attack`, `recover`, `hurt`, `dead`), a flow field (BFS) to path around walls and separation between units:
@@ -115,8 +117,8 @@ python3 tools/tests/mobile.py    # touch phone emulation with real touch events 
 
 All three scripts start **their own static server and their own headless Chrome**, so nothing needs to be running beforehand; they exit with code 0 if everything passes.
 
-- **`smoke.py`** (44 checks): plays through a run with real keyboard and mouse input. It verifies error-free loading with no failed resources, the title screen, starting with a click, WASD and arrow-key movement, the dash with invulnerability, combat with a real click and loot, the potion (`Q`), the chest (`E`), pause (`Esc`), mute (`M`), floor descent with `E` (including a level-up resolved with the `1` key), the boss alert, its attack patterns, the final enrage, victory, defeat and every button on the modal screens. Screenshots are saved to `tools/tests/shots/` (ignored by git).
-- **`stress.py`**: generates 45 dungeons (15 seeds × 3 floors) and checks by BFS that the spawn point, stairs/portal, boss and every chest are reachable and that no enemy spawns in a blocked area. Then it simulates 5,040 game steps (4 seeds × 3 floors × 7 s at 60 Hz) with all enemies alerted and the hero fighting automatically, looking for exceptions, invalid positions or impossible states.
+- **`smoke.py`** (48 checks): plays through a run with real keyboard and mouse input. It verifies error-free loading with no failed resources, the title screen, starting with a click, WASD and arrow-key movement, the dash with invulnerability, combat with a real click and loot, the potion (`Q`), the chest (`E`), altar interaction with `E` (both blessing and trap outcomes, one-use lockout, prompts and damage/heal), pause (`Esc`), mute (`M`), floor descent with `E` (including a level-up resolved with the `1` key), the boss alert, its attack patterns, the final enrage, victory, defeat and every button on the modal screens. Screenshots are saved to `tools/tests/shots/` (ignored by git).
+- **`stress.py`**: generates 45 dungeons (15 seeds × 3 floors) and checks by BFS that the spawn point, stairs/portal, boss and every chest are reachable and that no enemy spawns in a blocked area. It also validates the new dressing: every prop sits on floor tiles of its own room, solid props block navigation, altars have a valid blessing/trap outcome and are both kinds represented, and a passable BFS (respecting solid furniture) keeps rooms, stairs/boss, chests and altars reachable; carpets, bones, cobwebs and all furniture types must appear. Then it simulates 5,040 game steps (4 seeds × 3 floors × 7 s at 60 Hz) with all enemies alerted and the hero fighting automatically, looking for exceptions, invalid positions or impossible states.
 - **`mobile.py`** (22 checks): emulates a touch phone (844×390 landscape, 390×844 and 360×640 portrait) and drives the game with real CDP touch events. It checks automatic touch mode and the touch instructions on the title screen, starting with a tap, the landscape and portrait HUD layout (no overlaps, controls on screen), both virtual sticks at once (move + aim/attack), quick-tap auto-aim, the dash/potion/use buttons, pause/resume, choosing a blessing by tapping a card, and no console errors.
 
 Common options (see `--help`):

@@ -16,6 +16,11 @@ export const roomMethods = {
         const dd = Math.hypot(c.x - hero.x, c.y - hero.y);
         if (dd < bestD) { bestD = dd; best = { kind: 'chest', c }; }
       }
+      for (const p of d.props) {
+        if (p.type !== 'altar' || p.used) continue;
+        const dd = Math.hypot(p.x - hero.x, p.y - hero.y);
+        if (dd < 1.5 && dd < bestD) { bestD = dd; best = { kind: 'altar', p }; }
+      }
       const st = d.stairs;
       if (st && st.kind === 'stairs') {
         const dd = Math.hypot(st.x - hero.x, st.y - hero.y);
@@ -23,6 +28,7 @@ export const roomMethods = {
       }
       if (best) {
         if (best.kind === 'chest') text = 'Open chest';
+        else if (best.kind === 'altar') text = 'Use altar';
         else if (best.st.active) {
           const next = FLOORS[this.floorIdx + 1];
           text = next ? `Descend to Floor ${next.roman} — ${next.name}` : 'Descend';
@@ -38,6 +44,9 @@ export const roomMethods = {
     for (const c of d.chests) {
       if (!c.opened && Math.hypot(c.x - hero.x, c.y - hero.y) < 1.45) { this.openChest(c); return; }
     }
+    for (const p of d.props) {
+      if (p.type === 'altar' && !p.used && Math.hypot(p.x - hero.x, p.y - hero.y) < 1.5) { this.useAltar(p); return; }
+    }
     const st = d.stairs;
     if (st && st.kind === 'stairs' && Math.hypot(st.x - hero.x, st.y - hero.y) < 1.8) {
       if (st.active) this.beginDescend();
@@ -46,6 +55,52 @@ export const roomMethods = {
         this.ui.toast('The stairs are still <b>sealed</b>: finish off the enemies in this room.', 'warn', 2600);
       }
     }
+  },
+
+  useAltar(altar) {
+    const hero = this.hero, st = hero.stats;
+    if (!altar || altar.type !== 'altar' || altar.used || hero.dead || this.state !== 'playing') return;
+    altar.used = true;
+    if (altar.outcome === 'trap') {
+      this.audio.play('altarTrap');
+      for (let i = 0; i < 18; i++) {
+        const a = Math.random() * TAU, r = 0.15 + Math.random() * 0.55, sp = 0.8 + Math.random() * 2.2;
+        this.spawnParticle({
+          x: altar.x + Math.cos(a) * r, y: altar.y + Math.sin(a) * r, z: 8 + Math.random() * 30,
+          vx: Math.cos(a) * sp * 0.5, vy: Math.sin(a) * sp * 0.5, vz: 1 + Math.random() * 2,
+          gravity: 3.5, life: 0.35 + Math.random() * 0.45, size: 2.4 + Math.random() * 2,
+          color: i % 2 ? '#c46bff' : '#ff6b5e', glow: true, rgb: i % 2 ? '180,90,255' : '255,95,80',
+        });
+      }
+      this.spawnParticle({ shape: 'ring', x: altar.x, y: altar.y, z: 1, life: 0.45, max: 0.45, size: 0.4, grow: 1.1, color: 'rgba(255,95,80,0.9)', alpha: 0.85 });
+      this.shake(13);
+      // The trap must land even if the hero was briefly invulnerable.
+      const savedInv = hero.invuln, savedDash = hero.dashInvuln;
+      hero.invuln = 0; hero.dashInvuln = 0;
+      const dealt = this.damageHero(st.maxHp * 0.18, altar.x, altar.y);
+      if (!dealt) { hero.invuln = savedInv; hero.dashInvuln = savedDash; }
+      this.ui.toast('The altar was a <b>trap</b>! Profane energy lashes out.', 'warn', 3000);
+    } else {
+      const before = hero.hp;
+      const amount = Math.round(st.maxHp * 0.35);
+      hero.hp = Math.min(st.maxHp, hero.hp + amount);
+      const real = Math.round(hero.hp - before);
+      this.audio.play('altarHeal');
+      if (real > 0) this.addNumber(hero.x, hero.y, `+${real}`, '#8bea9f', 21, 52);
+      this.spawnParticle({ shape: 'ring', x: hero.x, y: hero.y, z: 1, life: 0.65, max: 0.65, size: 0.5, grow: 1.2, color: 'rgba(140,235,170,0.9)', alpha: 0.85 });
+      for (let i = 0; i < 14; i++) {
+        const a = Math.random() * TAU, r = 0.2 + Math.random() * 0.5;
+        this.spawnParticle({
+          x: hero.x + Math.cos(a) * r, y: hero.y + Math.sin(a) * r, z: 4 + Math.random() * 20,
+          vz: 1.1 + Math.random() * 1.5, life: 0.5 + Math.random() * 0.4, size: 2.3,
+          color: i % 3 === 0 ? '#ffe6a0' : '#9bf0b8', glow: true, rgb: i % 3 === 0 ? '255,215,130' : '110,235,160', alpha: 0.9,
+        });
+      }
+      this.ui.toast(real > 0
+        ? `The altar blesses you. You recover <b>${real} health</b>.`
+        : 'The altar blesses you, but you are already at full health.', 'good', 3000);
+    }
+    this.ui.updateHud(this);
   },
 
   beginDescend() {
