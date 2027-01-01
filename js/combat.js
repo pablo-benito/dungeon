@@ -109,8 +109,9 @@ export const combatMethods = {
     if (e.isBoss) { this.onBossDefeated(e); return; }
 
     // Loot: coins, maybe a potion and an item.
+    const cfg = this.floorCfg;
     const mult = e.type === 'chaos' ? 2.1 : e.type === 'orc' ? 1.6 : e.type === 'skeleton' ? 1.15 : 1;
-    const coins = Math.max(1, Math.round((3 + this.floorIdx * 2.4 + rng() * 4) * mult));
+    const coins = Math.max(1, Math.round((3 + rng() * 4) * mult * (cfg.coinMult ?? 1)));
     this.spawnCoins(e.x, e.y, coins);
     const potChance = (e.type === 'chaos' ? 0.3 : e.type === 'orc' ? 0.24 : 0.13) + (hero.potions === 0 ? 0.08 : 0);
     if (rng() < potChance) {
@@ -120,7 +121,7 @@ export const combatMethods = {
     }
     const itemChance = e.type === 'chaos' ? 0.5 : e.type === 'orc' ? 0.36 : e.type === 'skeleton' ? 0.24 : 0.15;
     if (rng() < itemChance) {
-      const item = generateItem(rng, this.floorIdx, {});
+      const item = generateItem(rng, cfg.itemScale ?? this.floorIdx, {});
       const pk = createPickup('item', e.x, e.y, { item, life: 150 });
       pk.vz = 6; pk.vx *= 0.5; pk.vy *= 0.5;
       this.pickups.push(pk);

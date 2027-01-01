@@ -3,8 +3,8 @@
 
 Plays through a real run with keyboard and mouse input (CDP) and checks:
 error-free loading, title, start, WASD/arrow movement, dash, combat with a real
-click, loot, potion, chest, altar (blessing and trap), pause, mute, floor descent with E,
-boss alert and patterns, final fury, victory, defeat and modal buttons.
+click, loot, potion, chest, altar (blessing and trap), pause, mute, descent through
+six floors with E, boss alert and patterns, final fury, victory, defeat and modal buttons.
 
 Usage:
     python3 tools/tests/smoke.py                 # starts its own server and headless Chrome
@@ -454,13 +454,23 @@ async def descend(s, floor):
 
 
 async def step_descent(s):
-    a = await descend(s, 0)
-    s.check('Arrival on floor II (The Drowned Galleries)', a['floor'] == 1 and a['label'].startswith('FLOOR II') and a['name'] == 'The Drowned Galleries' and a['enemies'] >= 8 and not a['boss'],
-            f"{a['label']} · {a['name']}, {a['enemies']} enemies")
-    await asyncio.sleep(0.5)
-    await s.shot('05-floor2')
-    b = await descend(s, 1)
-    s.check('Arrival on floor III (The Throne of Bones) with boss', b['floor'] == 2 and b['label'].startswith('FLOOR III') and b['name'] == 'The Throne of Bones' and b['boss'] and b['stairsKind'] == 'portal' and 'Morgrath' in b['objective'],
+    intermediate = [
+        (1, 'II', 'The Drowned Galleries'),
+        (2, 'III', 'The Fungal Warrens'),
+        (3, 'IV', 'The Ember Forges'),
+        (4, 'V', 'The Frozen Reliquary'),
+    ]
+    for floor_idx, roman, name in intermediate:
+        a = await descend(s, floor_idx - 1)
+        s.check(f'Arrival on floor {floor_idx + 1} ({name})',
+                a['floor'] == floor_idx and a['label'].startswith(f'FLOOR {roman}') and '/6' in a['label'] and
+                a['name'] == name and a['enemies'] >= 8 and not a['boss'] and a['stairsKind'] == 'stairs',
+                f"{a['label']} · {a['name']}, {a['enemies']} enemies")
+        if floor_idx == 1:
+            await asyncio.sleep(0.5)
+            await s.shot('05-floor2')
+    b = await descend(s, 4)
+    s.check('Arrival on floor VI (The Throne of Bones) with boss', b['floor'] == 5 and b['label'].startswith('FLOOR VI') and '/6' in b['label'] and b['name'] == 'The Throne of Bones' and b['boss'] and b['stairsKind'] == 'portal' and 'Morgrath' in b['objective'],
             f"{b['label']} · {b['name']}, {b['enemies']} enemies, boss: {b['boss']}")
 
 

@@ -10,6 +10,12 @@ import { glow, dot } from './draw-common.js';
 const KX = HW * Math.SQRT2, KY = HH * Math.SQRT2;
 const ROOM_MINI = ['#5a6680', '#82725f', '#4f7c70', '#75598c'];
 
+// True when a world position is inside the current line-of-sight field.
+function litAt(d, x, y) {
+  const tx = clamp(Math.floor(x), 0, d.width - 1), ty = clamp(Math.floor(y), 0, d.height - 1);
+  return d.lit[ty * d.width + tx] === 1;
+}
+
 export class Renderer {
   constructor(canvas, minimap) {
     this.canvas = canvas;
@@ -112,8 +118,6 @@ export class Renderer {
 
   _torchVisibleLIT(game, torch) {
     const d = game.dungeon, i = torch.ty * d.width + torch.tx;
-    if (!d.explored[i]) return 0;
-    if (torch.roomId >= 0) return d.rooms[torch.roomId].discovered ? 1 : 0;
     return d.lit[i] ? 1 : 0;
   }
 
@@ -212,21 +216,20 @@ export class Renderer {
 
     // List sorted by depth (y-sorting).
     const list = [];
-    for (const p of d.props) if (d.explored[p.ty * W + p.tx]) list.push({ d: p.x + p.y, kind: 'prop', o: p });
-    for (const c of d.chests) if (d.explored[c.ty * W + c.tx]) list.push({ d: c.x + c.y, kind: 'chest', o: c });
+    for (const p of d.props) if (d.lit[p.ty * W + p.tx]) list.push({ d: p.x + p.y, kind: 'prop', o: p });
+    for (const c of d.chests) if (d.lit[c.ty * W + c.tx]) list.push({ d: c.x + c.y, kind: 'chest', o: c });
     if (d.stairs) {
       const st = d.stairs;
-      const visible = d.explored[st.ty * W + st.tx] && (st.kind !== 'portal' || st.active);
+      const visible = d.lit[st.ty * W + st.tx] && (st.kind !== 'portal' || st.active);
       if (visible) list.push({ d: st.x + st.y - 0.15, kind: 'stairs', o: st });
     }
     for (const torch of d.torches) {
       if (!this._torchVisibleLIT(g, torch)) continue;
       list.push({ d: torch.tx + torch.ty + 0.55, kind: 'torch', o: torch });
     }
-    for (const p of g.pickups) if (p.alive) list.push({ d: p.x + p.y, kind: 'pickup', o: p });
+    for (const p of g.pickups) if (p.alive && litAt(d, p.x, p.y)) list.push({ d: p.x + p.y, kind: 'pickup', o: p });
     for (const e of g.enemies) {
-      const i = Math.floor(clamp(e.y, 0, d.height - 1)) * W + Math.floor(clamp(e.x, 0, d.width - 1));
-      if (!d.explored[i] && !e.alerted && e.state !== 'dead') continue;
+      if (!litAt(d, e.x, e.y)) continue;
       if (e.state === 'dead' && e.deadT >= 0.62) continue;
       list.push({ d: e.x + e.y, kind: 'enemy', o: e });
     }
@@ -250,7 +253,7 @@ export class Renderer {
 
     // Projectiles.
     for (const p of g.projectiles) {
-      if (!p.alive) continue;
+      if (!p.alive || !litAt(d, p.x, p.y)) continue;
       const gx = ox + isoX(p.x, p.y), gy = oy + isoY(p.x, p.y) - 14;
       if (onScreen(gx, gy)) drawProjectileSprite(ctx, gx, gy, p, time);
     }
@@ -260,6 +263,7 @@ export class Renderer {
 
     // Particles.
     for (const p of g.particles) {
+      if (!litAt(d, p.x, p.y)) continue;
       const k = clamp(p.life / p.max, 0, 1);
       const gx = ox + isoX(p.x, p.y), gy = oy + isoY(p.x, p.y) - (p.z || 0);
       if (!onScreen(gx, gy, 60)) continue;
@@ -288,6 +292,7 @@ export class Renderer {
 
     // Floating damage and healing numbers.
     for (const n of g.numbers) {
+      if (!litAt(d, n.x, n.y)) continue;
       const k = clamp(n.age / n.life, 0, 1);
       const rise = 34 * (1 - Math.pow(1 - k, 2));
       const gx = ox + isoX(n.x, n.y), gy = oy + isoY(n.x, n.y) - (n.z || 26) - rise;
@@ -388,11 +393,10 @@ export class Renderer {
         ctx.restore();
       }
     }
-    // Alerted enemies.
+    // Alerted enemies in current line of sight.
     for (const e of game.enemies) {
       if (!e.alive || !e.alerted) continue;
-      const tx = clamp(Math.floor(e.x), 0, W - 1), ty = clamp(Math.floor(e.y), 0, H - 1);
-      if (!d.explored[ty * W + tx]) continue;
+      if (!litAt(d, e.x, e.y)) continue;
       const x = offX + e.x * sc, y = offY + e.y * sc;
       const pulse = 0.7 + 0.3 * Math.sin(game.time * 8 + e.id);
       ctx.fillStyle = e.isBoss ? '#e35bff' : '#ff5c52';

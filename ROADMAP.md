@@ -1,24 +1,22 @@
 # Roadmap — ampliación del juego
 
 > Guardado el 2026-01-01 a partir de la propuesta acordada en conversación, sobre el estado del repo en el commit `1d8e1ec` (*Add dungeon dressing and interactive altars*).
-> Nada de esto está implementado todavía: es el plan de trabajo para futuras sesiones.
+> **Fase 1 completada** (sin mini-jefes propios, aplazados a Fase 2). El resto de fases sigue pendiente.
 
 ## Estado actual relevante
 
-- 3 plantas definidas en `FLOORS` (`js/dungeon.js`):
-  - I · The Catacombs — 40×40, 7 salas, `boss: false`
-  - II · The Drowned Galleries — 48×48, 9 salas, `boss: false`
-  - III · The Throne of Bones — 56×56, 11 salas, `boss: true`
-- Referencias fijas a 3 plantas que habrá que parametrizar:
-  - `js/rooms.js:136` y `js/run.js:35`: banner `FLOOR ${cfg.roman} · ${cfg.num}/3`
-  - `js/ui.js:148`: HUD `FLOOR ${cfg.roman} · ${cfg.num}/3`
-  - `js/rooms.js:33,109`: descenso / fin de plantas (ya usa `FLOORS[floorIdx + 1]` y `FLOORS.length`, revisar lógica de victoria)
-  - `tools/tests/stress.py`: bucles `for (let f = 0; f < 3; f++)` y textos “× 3 floors”
-  - `tools/tests/smoke.py`: asume recorrido de 3 plantas hasta la victoria
-- Jefe final y victoria están ligados a `cfg.boss` y a `floorIdx`. Para 6 plantas hay que separar **mini-jefes** de **jefe final**.
-- Decorado actual (`js/dungeon.js`, sección `6b`): RNG propio `makeRng(seed + '|decor|1')`; altares objetivo `floorIdx === 0 ? 1 : 2`; alfombras, huesos y telarañas ya escalan por sala. Conviene mover estos objetivos a campos de `FLOORS`.
-- Caché del mapa: ~55 MB para 80×80. Mantenerse en **72×72 máximo** o trocear el caché si se quiere ir más allá.
-- Pruebas: `python3 tools/tests/stress.py` (14 checks), `smoke.py` (48 checks), `mobile.py` (22 checks). Sin Node/npm; Python 3 + Chrome/Chromium CDP.
+- 6 plantas definidas y configurables en `FLOORS` (`js/dungeon.js`):
+  - I · The Catacombs — 48×48, 9 salas
+  - II · The Drowned Galleries — 56×56, 11 salas
+  - III · The Fungal Warrens — 60×60, 12 salas
+  - IV · The Ember Forges — 64×64, 14 salas
+  - V · The Frozen Reliquary — 68×68, 16 salas
+  - VI · The Throne of Bones — 72×72, 18 salas, `boss: true` (solo aquí hay jefe/victoria)
+- Cada planta define en su configuración: tamaño, salas, `mult`, cofres, altares, bucles, cantidad/composición de enemigos, multiplicadores de XP/daño/velocidad/monedas, escala de objetos, decorado y jefe (`bossHpMult`, `bossDmgMult`, `bossXpMult`).
+- UI y banners usan `FLOOR_COUNT` (`FLOORS.length`), sin `/3` fijo.
+- La victoria solo ocurre en la última planta; un jefe en planta no final (mini-jefe futuro) desbloquea las escaleras en vez de dar la victoria.
+- Caché del mapa: ~45 MB para 72×72 (medido en emulación móvil). Mantenerse en **72×72 máximo** o trocear el caché si se quiere ir más allá.
+- Pruebas: `python3 tools/tests/stress.py` (15 checks, 15 semillas × 6 plantas), `smoke.py` (63 checks, recorrido de 6 plantas), `mobile.py` (23 checks, incluye carga/memoria de la planta final). Sin Node/npm; Python 3 + Chrome/Chromium CDP.
 
 ---
 
@@ -37,13 +35,13 @@
 
 ### Tareas
 
-- [ ] Añadir 3 plantas nuevas a `FLOORS` y agrandar las existentes según la tabla.
-- [ ] Escalar por planta desde la configuración (no con condicionales por `floorIdx`): cofres, altares, enemigos, decorado, premios, `mult`.
-- [ ] Sustituir `/3` y referencias fijas a 3 plantas (`run.js`, `rooms.js`, `ui.js`).
-- [ ] Separar jefe final de mini-jefes: matar a un mini-jefe desbloquea escaleras; la victoria solo ocurre en la última planta.
-- [ ] Ajustar balance (XP, monedas, ítems, dificultad) para 6 plantas.
-- [ ] Actualizar `stress.py` y `smoke.py` para recorrer las 6 plantas; medir carga/memoria en móvil.
-- [ ] Actualizar `README.md`.
+- [x] Añadir 3 plantas nuevas a `FLOORS` y agrandar las existentes según la tabla.
+- [x] Escalar por planta desde la configuración (no con condicionales por `floorIdx`): cofres, altares, enemigos, decorado, premios, `mult`.
+- [x] Sustituir `/3` y referencias fijas a 3 plantas (`run.js`, `rooms.js`, `ui.js`).
+- [x] Separar jefe final de mini-jefes: la victoria solo ocurre en la última planta y un guardián no final desbloquea escaleras. (Los mini-jefes en sí quedan para Fase 2.)
+- [x] Ajustar balance (XP, monedas, ítems, dificultad) para 6 plantas.
+- [x] Actualizar `stress.py` y `smoke.py` para recorrer las 6 plantas; medir carga/memoria en móvil.
+- [x] Actualizar `README.md`.
 
 ---
 
@@ -96,5 +94,5 @@
 
 ## Decisiones pendientes para la próxima sesión
 
-- Confirmar número de plantas y temáticas (6 plantas propuestas).
-- Decidir si en la Fase 1 ya entran mini-jefes y salas nuevas, o primero solo ampliar plantas y tamaño.
+- ~~Confirmar número de plantas y temáticas (6 plantas propuestas).~~ Confirmado e implementado.
+- ~~Decidir si en la Fase 1 ya entran mini-jefes y salas nuevas, o primero solo ampliar plantas y tamaño.~~ Se aplazaron los mini-jefes y las salas nuevas a la Fase 2.

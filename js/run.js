@@ -2,7 +2,7 @@
 import {
   TAU, makeRng, randomSeedString, isoX, isoY, formatTime,
 } from './utils.js';
-import { FLOORS, generateDungeon, markRoomDiscovered, revealAround } from './dungeon.js';
+import { FLOORS, FLOOR_COUNT, generateDungeon, markRoomDiscovered, revealAround } from './dungeon.js';
 import { createHero, recalcHero, createEnemy } from './entities.js';
 import { rollUpgrades, SLOT_LABEL, UPGRADE_BY_ID } from './progression.js';
 import { computeFlow } from './ai.js';
@@ -32,7 +32,7 @@ export const runMethods = {
     this.ui.updateHud(this);
     this.audio.setScene('explore', 0);
     const cfg = this.floorCfg;
-    this.ui.banner(`FLOOR ${cfg.roman} · ${cfg.num}/3`, cfg.name, 2900);
+    this.ui.banner(`FLOOR ${cfg.roman} · ${cfg.num}/${FLOOR_COUNT}`, cfg.name, 2900);
   },
 
   loadFloor(floorIdx) {
@@ -74,11 +74,17 @@ export const runMethods = {
     const d = this.dungeon;
     if (!d) return;
     let text;
-    if (d.boss) {
+    const finalFloor = this.floorIdx === FLOORS.length - 1;
+    if (d.boss && finalFloor) {
       const b = this.boss;
       if (b && !b.alive) text = 'Morgrath has fallen. The crypt falls silent.';
       else if (b && b.alerted) text = 'Defeat Morgrath, the Orc Necromancer King.';
-      else text = 'Find the Throne of Bones and put an end to Morgrath.';
+      else text = 'Find the final chamber and put an end to Morgrath.';
+    } else if (d.boss) {
+      const b = this.boss;
+      if (b && !b.alive) text = 'The guardian has fallen: descend to the next floor (E).';
+      else if (b && b.alerted) text = 'Defeat the guardian of this floor.';
+      else text = 'Find the guardian room and defeat its master.';
     } else if (d.stairs && d.stairs.active) {
       text = 'The stairs are burning: descend to the next floor (E).';
     } else {

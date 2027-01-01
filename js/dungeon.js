@@ -9,10 +9,63 @@ export const T_FLOOR = 1;
 export const T_WALL = 2;
 
 export const FLOORS = [
-  { num: 1, roman: 'I', name: 'The Catacombs', width: 40, height: 40, rooms: 7, minRoom: 6, maxRoom: 10, mult: 1.0, boss: false, tag: 'catacumbas' },
-  { num: 2, roman: 'II', name: 'The Drowned Galleries', width: 48, height: 48, rooms: 9, minRoom: 7, maxRoom: 11, mult: 1.55, boss: false, tag: 'galerias' },
-  { num: 3, roman: 'III', name: 'The Throne of Bones', width: 56, height: 56, rooms: 11, minRoom: 7, maxRoom: 12, mult: 2.15, boss: true, tag: 'trono' },
+  {
+    num: 1, roman: 'I', name: 'The Catacombs', tag: 'catacumbas',
+    width: 48, height: 48, rooms: 9, minRoom: 6, maxRoom: 10, mult: 1.0, boss: false,
+    chests: 2, altars: 1, loops: 1,
+    enemyCount: [2, 3], extraEnemyChance: 0, defaultMelee: 'goblin',
+    enemyComp: [['goblin', 0.58], ['orc', 0.22], ['skeleton', 0.20]],
+    xpMult: 1.0, dmgMult: 1.0, speedMult: 1.0, coinMult: 1.0, itemScale: 0,
+    decor: { shelvesMax: 2, racksMax: 1, statuesMax: 2, tableChance: 0.75, rugChance: 0.78, bonesMin: 1, bonesMax: 3 },
+  },
+  {
+    num: 2, roman: 'II', name: 'The Drowned Galleries', tag: 'galerias',
+    width: 56, height: 56, rooms: 11, minRoom: 6, maxRoom: 11, mult: 1.5, boss: false,
+    chests: 3, altars: 2, loops: 2,
+    enemyCount: [3, 4], extraEnemyChance: 0.15, defaultMelee: 'orc',
+    enemyComp: [['goblin', 0.40], ['orc', 0.28], ['skeleton', 0.24], ['chaos', 0.08]],
+    xpMult: 1.22, dmgMult: 1.12, speedMult: 1.03, coinMult: 1.25, itemScale: 1,
+    decor: { shelvesMax: 2, racksMax: 1, statuesMax: 2, tableChance: 0.76, rugChance: 0.80, bonesMin: 1, bonesMax: 3 },
+  },
+  {
+    num: 3, roman: 'III', name: 'The Fungal Warrens', tag: 'esporas',
+    width: 60, height: 60, rooms: 12, minRoom: 7, maxRoom: 11, mult: 2.0, boss: false,
+    chests: 3, altars: 2, loops: 2,
+    enemyCount: [3, 4], extraEnemyChance: 0.18, defaultMelee: 'orc',
+    enemyComp: [['goblin', 0.34], ['orc', 0.30], ['skeleton', 0.24], ['chaos', 0.12]],
+    xpMult: 1.54, dmgMult: 1.25, speedMult: 1.06, coinMult: 1.55, itemScale: 2,
+    decor: { shelvesMax: 2, racksMax: 2, statuesMax: 2, tableChance: 0.78, rugChance: 0.82, bonesMin: 1, bonesMax: 3 },
+  },
+  {
+    num: 4, roman: 'IV', name: 'The Ember Forges', tag: 'forjas',
+    width: 64, height: 64, rooms: 14, minRoom: 7, maxRoom: 12, mult: 2.55, boss: false,
+    chests: 4, altars: 3, loops: 2,
+    enemyCount: [3, 5], extraEnemyChance: 0.20, defaultMelee: 'orc',
+    enemyComp: [['goblin', 0.26], ['orc', 0.32], ['skeleton', 0.24], ['chaos', 0.18]],
+    xpMult: 1.90, dmgMult: 1.40, speedMult: 1.09, coinMult: 1.90, itemScale: 3,
+    decor: { shelvesMax: 3, racksMax: 2, statuesMax: 2, tableChance: 0.78, rugChance: 0.84, bonesMin: 1, bonesMax: 3 },
+  },
+  {
+    num: 5, roman: 'V', name: 'The Frozen Reliquary', tag: 'reliquario',
+    width: 68, height: 68, rooms: 16, minRoom: 7, maxRoom: 12, mult: 3.15, boss: false,
+    chests: 4, altars: 3, loops: 3,
+    enemyCount: [4, 5], extraEnemyChance: 0.18, defaultMelee: 'orc',
+    enemyComp: [['goblin', 0.22], ['orc', 0.30], ['skeleton', 0.28], ['chaos', 0.20]],
+    xpMult: 2.30, dmgMult: 1.58, speedMult: 1.12, coinMult: 2.30, itemScale: 4,
+    decor: { shelvesMax: 3, racksMax: 2, statuesMax: 3, tableChance: 0.80, rugChance: 0.86, bonesMin: 2, bonesMax: 4 },
+  },
+  {
+    num: 6, roman: 'VI', name: 'The Throne of Bones', tag: 'trono',
+    width: 72, height: 72, rooms: 18, minRoom: 8, maxRoom: 13, mult: 3.8, boss: true,
+    chests: 5, altars: 4, loops: 3,
+    enemyCount: [3, 5], extraEnemyChance: 0.20, defaultMelee: 'orc',
+    enemyComp: [['goblin', 0.18], ['orc', 0.32], ['skeleton', 0.28], ['chaos', 0.22]],
+    xpMult: 2.75, dmgMult: 1.78, speedMult: 1.15, coinMult: 2.75, itemScale: 5,
+    bossHpMult: 2.0, bossDmgMult: 1.3, bossXpMult: 2.5,
+    decor: { shelvesMax: 3, racksMax: 2, statuesMax: 3, tableChance: 0.80, rugChance: 0.86, bonesMin: 2, bonesMax: 4 },
+  },
 ];
+export const FLOOR_COUNT = FLOORS.length;
 
 const STYLES = [
   { base: [58, 64, 80], alt: [52, 58, 74], line: 'rgba(9,12,19,0.55)', accent: [188, 160, 102] },   // crypt
@@ -157,7 +210,7 @@ export function generateDungeon(seedStr, floorIdx) {
     const a = centerTile(rooms[i - 1]), b = centerTile(rooms[i]);
     carveCorridor(d, a.x, a.y, b.x, b.y, rng, 2);
   }
-  const loopCount = floorIdx === 0 ? 1 : 2;
+  const loopCount = cfg.loops;
   for (let k = 0; k < loopCount && rooms.length > 4; k++) {
     const a = rooms[randInt(rng, 0, rooms.length - 1)];
     const b = rooms[randInt(rng, 0, rooms.length - 1)];
@@ -177,7 +230,12 @@ export function generateDungeon(seedStr, floorIdx) {
     if (dd > farD) { farD = dd; far = r; }
   }
   if (!far) far = rooms[rooms.length - 1];
-  if (cfg.boss) { far.isBoss = true; far.style = 3; } else { far.isStairs = true; }
+  const finalFloor = floorIdx === FLOORS.length - 1;
+  if (cfg.boss) {
+    far.isBoss = true; far.style = 3;
+    // Non-final guardian floors keep a staircase in the boss room for later use.
+    if (!finalFloor) far.isStairs = true;
+  } else { far.isStairs = true; }
   const startRoom = rooms[0];
 
   // 6. Interior obstacles (pillars, crates, barrels) and chests.
@@ -241,10 +299,10 @@ export function generateDungeon(seedStr, floorIdx) {
     }
   }
 
-  // Chests: 2-3 per floor, in normal rooms (never in the starting or boss room).
+  // Chests: configured per floor, in normal rooms (never in the starting or boss room).
   const chestRooms = rooms.filter(r => !r.isSpawn && !r.isBoss);
   for (let i = chestRooms.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [chestRooms[i], chestRooms[j]] = [chestRooms[j], chestRooms[i]]; }
-  const chestGoal = Math.min(chestRooms.length, floorIdx === 0 ? 2 : 3);
+  const chestGoal = Math.min(chestRooms.length, cfg.chests);
   for (let k = 0; k < chestGoal; k++) {
     const r = chestRooms[k];
     let placed = false;
@@ -358,30 +416,39 @@ export function generateDungeon(seedStr, floorIdx) {
     return addDecorProp(type, tx, ty, rad, r.id, extra);
   };
 
-  // Altars first so they always get a good wall spot (1 on floor I, 2 on deeper floors).
-  const altarTarget = floorIdx === 0 ? 1 : 2;
+  // Altars first so they always get a good wall spot (configured per floor).
+  const altarTarget = cfg.altars;
   let altarsPlaced = 0;
   for (const r of shuffle(rooms.slice())) {
     if (altarsPlaced >= altarTarget) break;
     const outcome = decorRng() < 0.42 ? 'trap' : 'heal';
-    if (placeWallProp(r, 'altar', 0.38, { used: false, outcome }, 0.34)) altarsPlaced++;
+    const altar = placeWallProp(r, 'altar', 0.38, { used: false, outcome }, 0.34);
+    if (altar) {
+      altarsPlaced++;
+      // Keep the tiles next to the altar free so furniture never walls it off.
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = altar.tx + dx, ny = altar.ty + dy;
+        if (isFloor(d, nx, ny)) reserved.add(ny * W + nx);
+      }
+    }
   }
 
+  const decor = cfg.decor;
   for (const r of rooms) {
     const isBoss = r.isBoss;
     // Bookshelves and weapon racks along the back walls.
-    const shelves = isBoss ? (decorRng() < 0.6 ? 1 : 0) : dInt(0, 2);
+    const shelves = isBoss ? (decorRng() < 0.6 ? 1 : 0) : dInt(0, decor.shelvesMax);
     for (let k = 0; k < shelves; k++) placeWallProp(r, 'bookshelf', 0.34, {}, 0.22);
-    let racks = dInt(0, 1);
-    if (r.w >= 10 && decorRng() < 0.35) racks++;
-    if (isBoss) racks = decorRng() < 0.5 ? 1 : 0;
+    let racks = dInt(0, Math.min(1, decor.racksMax));
+    if (r.w >= 10 && decor.racksMax > 1 && decorRng() < 0.35) racks = Math.min(decor.racksMax, racks + 1);
+    if (isBoss) racks = decorRng() < 0.5 ? Math.min(1, decor.racksMax) : 0;
     for (let k = 0; k < racks; k++) placeWallProp(r, 'weaponrack', 0.34, {}, 0.22);
     // Statues near the walls (more in the boss room).
-    const statues = isBoss ? dInt(2, 4) : dInt(0, 2);
+    const statues = isBoss ? dInt(2, 4) : dInt(0, decor.statuesMax);
     for (let k = 0; k < statues; k++) placeWallProp(r, 'statue', 0.36, {}, 0.2);
     // Tables with integrated chairs in the open area (never in the boss arena).
     if (!isBoss) {
-      let tables = decorRng() < 0.75 ? 1 : 0;
+      let tables = decorRng() < decor.tableChance ? 1 : 0;
       if (r.w >= 10 && r.h >= 9 && decorRng() < 0.3) tables++;
       for (let k = 0; k < tables; k++) placeOpenProp(r, 'table', 0.42);
     }
@@ -408,7 +475,7 @@ export function generateDungeon(seedStr, floorIdx) {
       addCarpet(r, Math.floor(r.cx - w / 2), Math.floor(r.cy - h / 2), w, h, 3);
       continue;
     }
-    if (decorRng() > (r.isSpawn ? 1 : 0.78)) continue;
+    if (decorRng() > (r.isSpawn ? 1 : decor.rugChance)) continue;
     const w = dInt(2, Math.max(2, Math.min(4, r.w - 2)));
     const h = dInt(2, Math.max(2, Math.min(4, r.h - 2)));
     const bx = decorRng() < 0.5 ? 0 : dInt(-2, 2);
@@ -418,7 +485,7 @@ export function generateDungeon(seedStr, floorIdx) {
 
   // Bones: small non-blocking floor decals in every room.
   for (const r of rooms) {
-    const count = r.isBoss ? dInt(2, 4) : dInt(1, 3);
+    const count = r.isBoss ? dInt(2, 4) : dInt(decor.bonesMin, decor.bonesMax);
     for (let k = 0; k < count; k++) {
       for (let tries = 0; tries < 24; tries++) {
         const tx = dInt(r.x, r.x + r.w - 1), ty = dInt(r.y, r.y + r.h - 1);
@@ -453,19 +520,14 @@ export function generateDungeon(seedStr, floorIdx) {
   const stairsX = farTile.x + 0.5, stairsY = farTile.y + 0.5;
   d.stairs = {
     x: stairsX, y: stairsY, tx: farTile.x, ty: farTile.y, roomId: far.id,
-    active: false, kind: cfg.boss ? 'portal' : 'stairs', announced: false,
+    active: false, kind: cfg.boss && finalFloor ? 'portal' : 'stairs', announced: false,
   };
   if (cfg.boss) {
     d.boss = { type: 'boss', x: far.cx, y: far.cy - 1.3, roomId: far.id };
   }
 
   // 8. Enemies per room (except the starting one; the boss replaces the enemies in its room).
-  const compByFloor = [
-    [['goblin', 0.55], ['orc', 0.2], ['skeleton', 0.25]],
-    [['goblin', 0.36], ['orc', 0.28], ['skeleton', 0.28], ['chaos', 0.08]],
-    [['goblin', 0.25], ['orc', 0.3], ['skeleton', 0.27], ['chaos', 0.18]],
-  ];
-  const comp = compByFloor[floorIdx];
+  const comp = cfg.enemyComp;
   const pickType = () => {
     const r = rng();
     let acc = 0;
@@ -495,11 +557,11 @@ export function generateDungeon(seedStr, floorIdx) {
       d.enemySpecs.push({ type: 'boss', x: far.cx, y: far.cy - 1.3, homeX: far.cx, homeY: far.cy - 1.3, roomId: r.id });
       continue;
     }
-    const counts = floorIdx === 0 ? [2, 3] : [3, 4];
+    const counts = cfg.enemyCount;
     let count = randInt(rng, counts[0], counts[1]);
     if (r.isStairs) count += 1;
-    // On deeper floors, a small chance of an extra enemy.
-    if (floorIdx > 0 && rng() < 0.25) count += 1;
+    // Configured chance of an extra enemy on deeper floors.
+    if (cfg.extraEnemyChance > 0 && rng() < cfg.extraEnemyChance) count += 1;
     let types = [];
     for (let k = 0; k < count; k++) types.push(pickType());
     // At most one Chaos Warrior per room: they are elite encounters.
@@ -510,7 +572,7 @@ export function generateDungeon(seedStr, floorIdx) {
       if (chaosSeen > 1) types[k] = k % 2 === 0 ? 'orc' : 'skeleton';
     }
     // Ensures at least one melee enemy and some variety in large rooms.
-    if (!types.some(t => t === 'goblin' || t === 'orc' || t === 'chaos')) types[0] = floorIdx === 0 ? 'goblin' : 'orc';
+    if (!types.some(t => t === 'goblin' || t === 'orc' || t === 'chaos')) types[0] = cfg.defaultMelee;
     if (count >= 3 && new Set(types).size === 1) types[count - 1] = types[0] === 'goblin' ? 'skeleton' : 'goblin';
     for (const type of types) {
       const spot = freeSpotInRoom(r, taken, 1.15);
@@ -960,6 +1022,8 @@ export function buildBaseCache(d) {
 // ============================================================
 // Visibility / fog of war
 // ============================================================
+// Explored tiles are remembered (drawn dimmed); lit tiles are what the hero
+// can actually see right now through walls and obstacles.
 export function updateWallVisibilityAt(d, x, y) {
   if (!inside(d, x, y)) return;
   const W = d.width, i = y * W + x;
@@ -986,62 +1050,83 @@ export function markRoomDiscovered(d, roomId) {
   const r = d.rooms[roomId];
   if (!r || r.discovered) return false;
   r.discovered = true;
+  return true;
+}
+
+// Reveals an entire room (used only for the title-screen backdrop).
+export function revealRoom(d, roomId) {
+  const r = d.rooms[roomId];
+  if (!r) return;
   const W = d.width;
-  for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) {
+  for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
     if (!inside(d, x, y)) continue;
     const i = y * W + x;
     if (d.tiles[i] === T_FLOOR && d.roomId[i] === roomId) { d.explored[i] = 1; d.lit[i] = 1; }
   }
-  for (let y = r.y - 2; y <= r.y + r.h + 1; y++) for (let x = r.x - 2; x <= r.x + r.w + 1; x++) updateWallVisibilityAt(d, x, y);
-  return true;
+  for (let y = r.y - 2; y < r.y + r.h + 2; y++) for (let x = r.x - 2; x < r.x + r.w + 2; x++) updateWallVisibilityAt(d, x, y);
 }
 
-const REVEAL_RADIUS = 7.4;
-const LIT_RADIUS = 6.2;
+const SIGHT_RADIUS = 7.5;
+
+// Grid traversal from (x0, y0) to (x1, y1): true only if every tile crossed is
+// floor. Diagonal corner cuts require both side tiles to be floor as well.
+function hasClearSight(d, W, H, x0, y0, x1, y1) {
+  let tx = Math.floor(x0), ty = Math.floor(y0);
+  const ex = Math.floor(x1), ey = Math.floor(y1);
+  if (tx === ex && ty === ey) return true;
+  const dx = x1 - x0, dy = y1 - y0;
+  const stepX = dx > 0 ? 1 : dx < 0 ? -1 : 0;
+  const stepY = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+  const tDeltaX = stepX !== 0 ? Math.abs(1 / dx) : Infinity;
+  const tDeltaY = stepY !== 0 ? Math.abs(1 / dy) : Infinity;
+  let tMaxX = stepX === 0 ? Infinity : (stepX > 0 ? tx + 1 - x0 : x0 - tx) * tDeltaX;
+  let tMaxY = stepY === 0 ? Infinity : (stepY > 0 ? ty + 1 - y0 : y0 - ty) * tDeltaY;
+  const floor = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d.tiles[y * W + x] === T_FLOOR;
+
+  for (let guard = 0; guard < 128 && (tx !== ex || ty !== ey); guard++) {
+    const eps = 1e-9;
+    if (Math.abs(tMaxX - tMaxY) <= eps) {
+      // Ray crosses a corner: both adjacent tiles must be passable.
+      const nx = tx + stepX, ny = ty + stepY;
+      if (!floor(nx, ty) || !floor(tx, ny)) return false;
+      tx = nx; ty = ny;
+      tMaxX += tDeltaX; tMaxY += tDeltaY;
+    } else if (tMaxX < tMaxY) {
+      tx += stepX; tMaxX += tDeltaX;
+    } else {
+      ty += stepY; tMaxY += tDeltaY;
+    }
+    if (tx === ex && ty === ey) return true;
+    if (!floor(tx, ty)) return false;
+  }
+  return tx === ex && ty === ey;
+}
 
 export function revealAround(d, wx, wy) {
   const W = d.width, H = d.height;
-  const ptx = Math.floor(wx), pty = Math.floor(wy);
-  const R = Math.ceil(REVEAL_RADIUS);
-  const rr = REVEAL_RADIUS * REVEAL_RADIUS;
-  const lr = LIT_RADIUS * LIT_RADIUS;
-  let newlyExplored = [];
-  for (let ty = Math.max(0, pty - R); ty <= Math.min(H - 1, pty + R); ty++) {
-    for (let tx = Math.max(0, ptx - R); tx <= Math.min(W - 1, ptx + R); tx++) {
+  d.lit.fill(0);
+  const cx = Math.floor(wx), cy = Math.floor(wy);
+  if (cx < 0 || cy < 0 || cx >= W || cy >= H) return;
+  const R = Math.ceil(SIGHT_RADIUS);
+  const radius2 = SIGHT_RADIUS * SIGHT_RADIUS;
+  const litCells = [];
+  for (let ty = Math.max(0, cy - R); ty <= Math.min(H - 1, cy + R); ty++) {
+    for (let tx = Math.max(0, cx - R); tx <= Math.min(W - 1, cx + R); tx++) {
       const i = ty * W + tx;
       if (d.tiles[i] !== T_FLOOR) continue;
-      const dx = tx + 0.5 - wx, dy = ty + 0.5 - wy;
-      const dd = dx * dx + dy * dy;
-      if (dd > rr) continue;
-      const rid = d.roomId[i];
-      if (rid >= 0 && d.rooms[rid].discovered) {
-        if (!d.explored[i]) { d.explored[i] = 1; touchWallsAround(d, tx, ty); }
-        d.lit[i] = 1;
-        continue;
-      }
-      if (!d.explored[i]) {
-        d.explored[i] = 1;
-        if (rid < 0) d.corridorRevealed.push(i);
-        newlyExplored.push(tx, ty);
-      }
-      if (rid < 0) {
-        const nl = dd <= lr ? 1 : 0;
-        if (d.lit[i] !== nl) { d.lit[i] = nl; if (!nl) touchWallsAround(d, tx, ty); }
-      } else {
-        d.lit[i] = dd <= lr ? 1 : 0;
-      }
+      const gx = tx + 0.5, gy = ty + 0.5;
+      const dx = gx - wx, dy = gy - wy;
+      if (dx * dx + dy * dy > radius2) continue;
+      if (!hasClearSight(d, W, H, wx, wy, gx, gy)) continue;
+      d.lit[i] = 1;
+      d.explored[i] = 1;
+      litCells.push(i);
     }
   }
-  for (let k = 0; k < newlyExplored.length; k += 2) touchWallsAround(d, newlyExplored[k], newlyExplored[k + 1]);
-
-  // Explored corridors dim as you move away.
-  const list = d.corridorRevealed;
-  for (let k = 0; k < list.length; k++) {
-    const i = list[k];
-    const tx = i % W, ty = (i / W) | 0;
-    const dx = tx + 0.5 - wx, dy = ty + 0.5 - wy;
-    const nl = dx * dx + dy * dy <= lr ? 1 : 0;
-    if (d.lit[i] !== nl) { d.lit[i] = nl; if (!nl) touchWallsAround(d, tx, ty); }
+  // Wall faces bordering visible floor are visible too.
+  for (let k = 0; k < litCells.length; k++) {
+    const i = litCells[k];
+    touchWallsAround(d, i % W, (i / W) | 0);
   }
 }
 

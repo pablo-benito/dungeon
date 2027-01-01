@@ -1,4 +1,5 @@
 // DOM interface: HUD, notifications, banners, modal screens and upgrade selection.
+import { FLOOR_COUNT } from './dungeon.js';
 const $ = (id) => document.getElementById(id);
 
 export class UI {
@@ -145,7 +146,7 @@ export class UI {
     this._set('arm', this.el.arm, `${Math.round(s.armor)}`);
     this._set('crit', this.el.crit, `${Math.round(s.crit * 100)}%`);
     this._set('aspd', this.el.aspd, `${s.attackSpeed.toFixed(1)}/s`);
-    this._set('floorL', this.el.floorLabel, `FLOOR ${cfg.roman} · ${cfg.num}/3`);
+    this._set('floorL', this.el.floorLabel, `FLOOR ${cfg.roman} · ${cfg.num}/${FLOOR_COUNT}`);
     this._set('floorN', this.el.floorName, cfg.name);
     this._set('coins', this.el.coins, `${h.coins}`);
     this._set('potions', this.el.potions, `${h.potions}/${s.maxPotions}`);
@@ -176,7 +177,7 @@ export class UI {
     this._class('bossVis', this.el.bossBar, 'hidden', !showBoss);
     if (showBoss) {
       this._set('bossW', this.el.bossFill, Math.max(0, (boss.hp / boss.maxHp) * 100).toFixed(1) + '%', 'width');
-      this._set('bossName', this.el.bossName, boss.enraged ? 'Morgrath — ENRAGED!' : boss.name);
+      this._set('bossName', this.el.bossName, boss.enraged ? `${boss.name} — ENRAGED!` : boss.name);
       this._set('bossPhase', this.el.bossPhase, boss.enraged ? 'Final Fury' : boss.phaseLabel);
     }
   }

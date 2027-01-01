@@ -111,16 +111,18 @@ export const lootMethods = {
       });
     }
     // Guaranteed item (with better rarity than regular loot).
+    const cfg = this.floorCfg;
+    const itemScale = cfg.itemScale ?? this.floorIdx;
     const roll = rng();
     const rarity = roll < 0.18 ? 'rare' : roll < 0.7 ? 'magic' : 'common';
-    const items = [generateItem(rng, this.floorIdx, { rarity })];
-    if (rng() < 0.22) items.push(generateItem(rng, this.floorIdx, {}));
+    const items = [generateItem(rng, itemScale, { rarity })];
+    if (rng() < 0.22) items.push(generateItem(rng, itemScale, {}));
     for (const it of items) {
       const pk = createPickup('item', c.x, c.y - 0.1, { item: it, life: 180 });
       pk.vz = 6.2; pk.vx *= 0.45; pk.vy *= 0.45;
       this.pickups.push(pk);
     }
-    this.spawnCoins(c.x, c.y, Math.round(12 + this.floorIdx * 9 + rng() * 8));
+    this.spawnCoins(c.x, c.y, Math.round((12 + rng() * 8) * (cfg.coinMult ?? 1)));
     if (rng() < 0.55) {
       const pot = createPickup('potion', c.x, c.y, { life: 120 });
       pot.vz = 5.8; pot.vx *= 0.45; pot.vy *= 0.45;

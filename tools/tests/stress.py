@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Stress tests for Crypt of Shadows (no real input, everything in the page).
 
-1. Procedural generation: 15 seeds × 3 floors. Checks that the spawn point,
-   the stairs (or the boss on floor III), the portal and every chest are
+1. Procedural generation: 15 seeds × 6 floors. Checks that the spawn point,
+   the stairs (or the boss/portal on the last floor), and every chest are
    reachable by BFS, that there are enemies and that none spawns in a blocked area.
-2. AI simulation: 4 seeds × 3 floors × 420 steps (7 s of play at 60 Hz)
+2. AI simulation: 4 seeds × 6 floors × 420 steps (7 s of play at 60 Hz)
    with every enemy alerted and the hero fighting automatically.
    Checks that there are no exceptions, invalid positions or impossible states,
    and that the chase/attack/recover/hurt/dead states are exercised.
@@ -28,13 +28,26 @@ SEEDS_GEN = [
 ]
 SEEDS_AI = ['SIM-A', 'SIM-B', 'SIM-C', 'NIGHT']
 
+FLOORS_N = 6
+
 JS_GENERATION = """(() => {
   const g = window.__game;
   const seeds = %s;
-  const out = { floors: 0, errors: [], issues: [], chests: 0, enemies: 0, bossHp: 0,
-                byType: {}, byFloor: [{}, {}, {}],
+  const FLOORS_N = %d;
+  const out = { floors: 0, errors: [], issues: [], fovIssues: [], chests: 0, enemies: 0, bossHp: 0,
+                byType: {}, byFloor: Array.from({ length: FLOORS_N }, () => ({})),
                 props: {}, altars: 0, altarOutcomes: {}, carpets: 0, bones: 0, webs: 0,
                 floorsWithAltar: 0, floorsWithCarpet: 0, floorsWithBones: 0, floorsWithWebs: 0 };
+  function losClear(d, x0, y0, x1, y1) {
+    const dx = x1 - x0, dy = y1 - y0, dd = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.ceil(dd / 0.08));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const tx = Math.floor(x0 + dx * t), ty = Math.floor(y0 + dy * t);
+      if (d.tiles[ty * d.width + tx] !== 1) return false;
+    }
+    return true;
+  }
   function bfs(d, sx, sy, passable) {
     const W = d.width, H = d.height, seen = new Uint8Array(W * H), q = [sy * W + sx];
     seen[sy * W + sx] = 1;
@@ -53,10 +66,25 @@ JS_GENERATION = """(() => {
   }
   for (const seed of seeds) {
     g.startRun(seed);
-    for (let f = 0; f < 3; f++) {
+    for (let f = 0; f < FLOORS_N; f++) {
+      const last = FLOORS_N - 1;
       try {
         g.loadFloor(f); out.floors++;
         const d = g.dungeon, h = g.hero;
+        if (d.rooms.length !== d.cfg.rooms) out.issues.push(seed + '/' + f + ': generated ' + d.rooms.length + '/' + d.cfg.rooms + ' rooms');
+        // Line of sight: only tiles reachable by an unobstructed ray from the hero are lit/explored.
+        let litFloor = 0;
+        for (let i = 0; i < d.tiles.length; i++) {
+          if (d.tiles[i] !== 1) continue;
+          if (d.lit[i] !== d.explored[i] && out.fovIssues.length < 20)
+            out.fovIssues.push(seed + '/' + f + ': lit/explored mismatch at ' + (i %% d.width) + ',' + ((i / d.width) | 0));
+          if (!d.lit[i]) continue;
+          litFloor++;
+          const tx = i %% d.width, ty = (i / d.width) | 0;
+          if (!losClear(d, h.x, h.y, tx + 0.5, ty + 0.5) && out.fovIssues.length < 20)
+            out.fovIssues.push(seed + '/' + f + ': lit behind wall at ' + tx + ',' + ty);
+        }
+        if (litFloor === 0 && out.fovIssues.length < 20) out.fovIssues.push(seed + '/' + f + ': no floor visible around spawn');
         const sx = Math.floor(d.spawn.x), sy = Math.floor(d.spawn.y);
         if (d.tiles[sy * d.width + sx] !== 1) out.issues.push(seed + '/' + f + ': spawn is not floor');
         const seen = bfs(d, sx, sy);
@@ -64,18 +92,19 @@ JS_GENERATION = """(() => {
           if (!seen[ty * d.width + tx]) out.issues.push(seed + '/' + f + ': ' + name + ' unreachable (' + tx + ',' + ty + ')');
         };
         const st = d.stairs;
-        if (f < 2) {
+        if (f < last) {
           if (!st || st.kind !== 'stairs') out.issues.push(seed + '/' + f + ': no stairs');
           else checkTile('stairs', st.tx, st.ty);
+          if (d.boss || (g.boss && g.boss.isBoss)) out.issues.push(seed + '/' + f + ': unexpected boss before the last floor');
         } else {
-          if (!d.boss) out.issues.push(seed + '/2: no boss');
+          if (!d.boss) out.issues.push(seed + '/' + f + ': no boss');
           else {
             checkTile('boss', Math.floor(d.boss.x), Math.floor(d.boss.y));
-            if (st.roomId !== d.boss.roomId) out.issues.push(seed + '/2: the portal is not in the boss room');
-            if (!g.boss || !g.boss.isBoss) out.issues.push(seed + '/2: g.boss does not point to the boss');
+            if (st.roomId !== d.boss.roomId) out.issues.push(seed + '/' + f + ': the portal is not in the boss room');
+            if (!g.boss || !g.boss.isBoss) out.issues.push(seed + '/' + f + ': g.boss does not point to the boss');
             out.bossHp = g.boss ? g.boss.maxHp : 0;
           }
-          if (!st || st.kind !== 'portal') out.issues.push(seed + '/2: no portal');
+          if (!st || st.kind !== 'portal') out.issues.push(seed + '/' + f + ': no portal');
         }
         for (const ch of d.chests) checkTile('chest', Math.floor(ch.x), Math.floor(ch.y));
         out.chests += d.chests.length;
@@ -125,9 +154,9 @@ JS_GENERATION = """(() => {
           }
           return false;
         };
-        if (f < 2) {
+        if (f < last) {
           if (st && !walk[st.ty * W + st.tx]) out.issues.push(seed + '/' + f + ': stairs unreachable with furniture');
-        } else if (d.boss && !walk[Math.floor(d.boss.y) * W + Math.floor(d.boss.x)]) out.issues.push(seed + '/2: boss spot unreachable with furniture');
+        } else if (d.boss && !walk[Math.floor(d.boss.y) * W + Math.floor(d.boss.x)]) out.issues.push(seed + '/' + f + ': boss spot unreachable with furniture');
         for (const ch of d.chests) {
           if (!nearReach(ch.tx, ch.ty)) out.issues.push(seed + '/' + f + ': chest unreachable with furniture');
         }
@@ -154,10 +183,11 @@ JS_GENERATION = """(() => {
 JS_AI = """(() => {
   const g = window.__game, inp = g.input;
   const seeds = %s;
+  const FLOORS_N = %d;
   const out = { steps: 0, floors: 0, kills: 0, levelups: 0, maxProj: 0, badPos: 0,
                 states: {}, attacksByType: {}, errors: [], earlyStops: [] };
   for (const seed of seeds) {
-    for (let f = 0; f < 3; f++) {
+    for (let f = 0; f < FLOORS_N; f++) {
       try {
         g.startRun(seed);
         if (f > 0) g.loadFloor(f);
@@ -238,16 +268,18 @@ async def amain(argv):
         await asyncio.sleep(0.4)
         crashed = None
         try:
-            s.section(f'Procedural generation ({len(SEEDS_GEN)} seeds × 3 floors)')
-            gen = await c.eval(JS_GENERATION % repr(SEEDS_GEN).replace("'", '"'))
-            s.check('Floors generated', gen['floors'] == len(SEEDS_GEN) * 3, f"{gen['floors']} floors, {gen['enemies']} enemies, {gen['chests']} chests in total")
+            s.section(f'Procedural generation ({len(SEEDS_GEN)} seeds × {FLOORS_N} floors)')
+            gen = await c.eval(JS_GENERATION % (repr(SEEDS_GEN).replace("'", '"'), FLOORS_N))
+            s.check('Floors generated', gen['floors'] == len(SEEDS_GEN) * FLOORS_N, f"{gen['floors']} floors, {gen['enemies']} enemies, {gen['chests']} chests in total")
             s.check('No exceptions while generating', not gen['errors'], '; '.join(gen['errors'][:3]))
             s.check('Spawn, stairs/portal, boss and chests always reachable; enemies on free floor',
                     not gen['issues'], '; '.join(gen['issues'][:4]) or '0 issues')
+            s.check('Line of sight: walls block visibility (no lit or explored tile behind a wall)',
+                    not gen['fovIssues'], '; '.join(gen['fovIssues'][:4]) or f"{gen['floors']} floors checked")
             s.check('All enemy types spawn (Chaos Warriors only on deeper floors)',
                     all(gen['byType'].get(t, 0) > 0 for t in ('goblin', 'orc', 'skeleton', 'chaos'))
                     and not gen['byFloor'][0].get('chaos', 0)
-                    and gen['byFloor'][1].get('chaos', 0) > 0 and gen['byFloor'][2].get('chaos', 0) > 0,
+                    and all(gen['byFloor'][f].get('chaos', 0) > 0 for f in range(1, FLOORS_N)),
                     ', '.join(f'{k}:{v}' for k, v in sorted(gen['byType'].items())))
             new_props = ('bookshelf', 'weaponrack', 'table', 'statue', 'altar')
             s.check('New dungeon dressing spawns on every seed',
@@ -262,9 +294,9 @@ async def amain(argv):
                     gen['altarOutcomes'].get('heal', 0) > 0 and gen['altarOutcomes'].get('trap', 0) > 0,
                     ', '.join(f'{k}:{v}' for k, v in sorted(gen['altarOutcomes'].items())))
 
-            s.section(f'AI and combat simulation ({len(SEEDS_AI)} seeds × 3 floors × 420 steps)')
-            ai = await c.eval(JS_AI % repr(SEEDS_AI).replace("'", '"'))
-            expected = len(SEEDS_AI) * 3 * 420
+            s.section(f'AI and combat simulation ({len(SEEDS_AI)} seeds × {FLOORS_N} floors × 420 steps)')
+            ai = await c.eval(JS_AI % (repr(SEEDS_AI).replace("'", '"'), FLOORS_N))
+            expected = len(SEEDS_AI) * FLOORS_N * 420
             s.check('Simulated steps without early stops', ai['steps'] == expected and not ai['earlyStops'],
                     f"{ai['steps']}/{expected} steps" + (f", stops: {ai['earlyStops'][:3]}" if ai['earlyStops'] else ''))
             s.check('No exceptions during the simulation', not ai['errors'], '; '.join(ai['errors'][:3]))

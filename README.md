@@ -2,7 +2,7 @@
 
 An isometric dungeon ARPG built with **HTML5 + CSS + modern JavaScript (ES modules) + Canvas 2D**, with no frameworks, no dependencies and no external assets: every graphic, animation, effect and sound is generated in code in the browser itself.
 
-Descend through three procedurally generated floors of the crypt of Valdros, fight goblins, orcs, skeletons and armored Chaos Warriors, collect loot, choose blessings as you level up and defeat **Morgrath, the Orc Necromancer King**.
+Descend through six procedurally generated floors of the crypt of Valdros — The Catacombs, The Drowned Galleries, The Fungal Warrens, The Ember Forges, The Frozen Reliquary and The Throne of Bones — fight goblins, orcs, skeletons and armored Chaos Warriors, collect loot, choose blessings as you level up and defeat **Morgrath, the Orc Necromancer King** in the final floor.
 
 ## Running it
 
@@ -62,10 +62,10 @@ The virtual sticks are dynamic: each appears under your thumb when you touch its
 
 ## Features
 
-- **Seed-based procedural dungeon**: 3 floors (The Catacombs, The Drowned Galleries and The Throne of Bones) with rooms, corridors, pillars, torches, chests and enemies placed deterministically. The same seed always generates the same crypt; type another one or press **Random** on the title screen to change dungeon.
+- **Seed-based procedural dungeon**: 6 floors growing from 48×48 to 72×72 — The Catacombs, The Drowned Galleries, The Fungal Warrens, The Ember Forges, The Frozen Reliquary and The Throne of Bones — with rooms, corridors, pillars, torches, chests and enemies placed deterministically. Chests, altars, enemy counts and mixes, rewards and dressing are configured per floor. The same seed always generates the same crypt; type another one or press **Random** on the title screen to change dungeon.
 - **Dungeon dressing in every room**: bookshelves full of books, tables with integrated chairs, stone statues (intact, knight or broken), weapon racks, altars, patterned rugs, scattered bones/skulls and cobwebs on the walls. Solid furniture blocks movement and line of sight; rugs, bones and cobwebs are decorative floor/wall layers.
 - **Interactive altars**: walk up and press `E` / **Use**. Each altar is a one-use gamble determined by the seed: about 60 % bless the hero (restoring 35 % of max health) and about 40 % are traps (dark burst, camera shake and 18 % max-health damage, reduced by armor). Used altars change their appearance (blessed glow or cracked and blackened).
-- **2:1 isometric camera** with depth sorting (y-sorting), torch lights, fog of war, minimap and room-based exploration: the enemies in a room wake up when you enter it.
+- **2:1 isometric camera** with depth sorting (y-sorting), torch lights, line-of-sight fog of war (walls block vision and the hero only discovers what they can actually see; explored terrain stays as a dim memory on screen and on the minimap), minimap and room-based exploration: the enemies in a room wake up when you enter it.
 - **Hero**: 8-direction screen-relative movement, arc attack with crits, knockback and lifesteal, dash with invulnerability and afterimage trail, potions and healing.
 - **Enemies with state-machine AI** (`idle`, `alert`, `chase`, `attack`, `recover`, `hurt`, `dead`), a flow field (BFS) to path around walls and separation between units:
   - **Swift goblins**: melee, flank and strike in an arc.
@@ -110,16 +110,16 @@ tools/tests/        Test harness (Python + headless Chrome over CDP)
 There is no `node` or `npm`: the tests run with **Python 3** and **Chrome/Chromium** using the DevTools protocol (CDP). Requirements: `python3`, the `websockets` package (system package `python3-websockets` or `pip install websockets`) and `google-chrome`/`chromium` on the `PATH` (or `CHROME=/path/to/browser`).
 
 ```bash
-python3 tools/tests/smoke.py     # full smoke test (~35 s)
-python3 tools/tests/stress.py    # procedural generation + AI simulation (~3 s)
-python3 tools/tests/mobile.py    # touch phone emulation with real touch events (~11 s)
+python3 tools/tests/smoke.py     # full smoke test (~42 s)
+python3 tools/tests/stress.py    # procedural generation + AI simulation (~6 s)
+python3 tools/tests/mobile.py    # touch phone emulation with real touch events (~12 s)
 ```
 
 All three scripts start **their own static server and their own headless Chrome**, so nothing needs to be running beforehand; they exit with code 0 if everything passes.
 
-- **`smoke.py`** (48 checks): plays through a run with real keyboard and mouse input. It verifies error-free loading with no failed resources, the title screen, starting with a click, WASD and arrow-key movement, the dash with invulnerability, combat with a real click and loot, the potion (`Q`), the chest (`E`), altar interaction with `E` (both blessing and trap outcomes, one-use lockout, prompts and damage/heal), pause (`Esc`), mute (`M`), floor descent with `E` (including a level-up resolved with the `1` key), the boss alert, its attack patterns, the final enrage, victory, defeat and every button on the modal screens. Screenshots are saved to `tools/tests/shots/` (ignored by git).
-- **`stress.py`**: generates 45 dungeons (15 seeds × 3 floors) and checks by BFS that the spawn point, stairs/portal, boss and every chest are reachable and that no enemy spawns in a blocked area. It also validates the new dressing: every prop sits on floor tiles of its own room, solid props block navigation, altars have a valid blessing/trap outcome and are both kinds represented, and a passable BFS (respecting solid furniture) keeps rooms, stairs/boss, chests and altars reachable; carpets, bones, cobwebs and all furniture types must appear. Then it simulates 5,040 game steps (4 seeds × 3 floors × 7 s at 60 Hz) with all enemies alerted and the hero fighting automatically, looking for exceptions, invalid positions or impossible states.
-- **`mobile.py`** (22 checks): emulates a touch phone (844×390 landscape, 390×844 and 360×640 portrait) and drives the game with real CDP touch events. It checks automatic touch mode and the touch instructions on the title screen, starting with a tap, the landscape and portrait HUD layout (no overlaps, controls on screen), both virtual sticks at once (move + aim/attack), quick-tap auto-aim, the dash/potion/use buttons, pause/resume, choosing a blessing by tapping a card, and no console errors.
+- **`smoke.py`** (63 checks): plays through a run with real keyboard and mouse input. It verifies error-free loading with no failed resources, the title screen, starting with a click, WASD and arrow-key movement, the dash with invulnerability, combat with a real click and loot, the potion (`Q`), the chest (`E`), altar interaction with `E` (both blessing and trap outcomes, one-use lockout, prompts and damage/heal), pause (`Esc`), mute (`M`), descent with `E` through all six floors (including a level-up resolved with the `1` key and the `x/6` floor labels), the boss alert on the last floor, its attack patterns, the final enrage, victory, defeat and every button on the modal screens. Screenshots are saved to `tools/tests/shots/` (ignored by git).
+- **`stress.py`**: generates 90 dungeons (15 seeds × 6 floors) and checks by BFS that the spawn point, stairs (or the boss/portal on the final floor) and every chest are reachable and that no enemy spawns in a blocked area; it also checks that every floor has its configured number of rooms, that only the last floor has a boss, and that line-of-sight fog of war never lights or marks as explored any tile behind a wall. It validates the dressing: every prop sits on floor tiles of its own room, solid props block navigation, altars have a valid blessing/trap outcome and are both kinds represented, and a passable BFS (respecting solid furniture) keeps rooms, stairs/boss, chests and altars reachable; carpets, bones, cobwebs and all furniture types must appear. Then it simulates 10,080 game steps (4 seeds × 6 floors × 7 s at 60 Hz) with all enemies alerted and the hero fighting automatically, looking for exceptions, invalid positions or impossible states.
+- **`mobile.py`** (23 checks): emulates a touch phone (844×390 landscape, 390×844 and 360×640 portrait) and drives the game with real CDP touch events. It checks automatic touch mode and the touch instructions on the title screen, starting with a tap, the landscape and portrait HUD layout (no overlaps, controls on screen), both virtual sticks at once (move + aim/attack), quick-tap auto-aim, the dash/potion/use buttons, pause/resume, choosing a blessing by tapping a card, loading the 72×72 final floor within cache/load budgets, and no console errors.
 
 Common options (see `--help`):
 
@@ -149,7 +149,7 @@ __game.state            // 'menu' | 'playing' | 'paused' | 'levelup' | 'dead' | 
 __game.seed, __game.floorIdx, __game.time
 __game.hero             // position, health, XP, equipped loot, upgrades…
 __game.enemies, __game.boss, __game.dungeon, __game.audio
-__game.loadFloor(2)     // jump straight to the boss floor (0, 1 or 2)
+__game.loadFloor(5)     // jump straight to the final boss floor (0 to 5)
 __game.hitEnemy(enemy, 1, 0)   // apply a real hit (XP, loot, death…)
 __game.damageHero(50, x, y)    // damage the hero (respects invulnerability)
 ```

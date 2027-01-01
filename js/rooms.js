@@ -1,6 +1,6 @@
 // Rooms: prompts and interaction (chests and stairs), floor descent, boss and transitions.
 import { TAU } from './utils.js';
-import { FLOORS, markRoomDiscovered } from './dungeon.js';
+import { FLOORS, FLOOR_COUNT, markRoomDiscovered } from './dungeon.js';
 import { createPickup } from './entities.js';
 import { alertRoom } from './ai.js';
 
@@ -133,7 +133,7 @@ export const roomMethods = {
       this.audio.setScene('explore', this.floorIdx);
       this.ui.fade(false);
       const cfg = this.floorCfg;
-      this.ui.banner(`FLOOR ${cfg.roman} · ${cfg.num}/3`, cfg.name, 3000);
+      this.ui.banner(`FLOOR ${cfg.roman} · ${cfg.num}/${FLOOR_COUNT}`, cfg.name, 3000);
       this.ui.toast('You recover some health and gain <b>+1 potion</b> as you descend.', 'good', 3200);
       this.transition = null;
       this.state = 'playing';
@@ -164,7 +164,6 @@ export const roomMethods = {
     if (this.enemies.some(e => e.alive && e.roomId === roomId)) return;
     room.cleared = true;
     this.runStats.cleared++;
-    if (room.isBoss) return;
     const st = d.stairs;
     if (st && st.roomId === roomId) {
       if (st.kind === 'stairs' && !st.active) {
@@ -186,22 +185,24 @@ export const roomMethods = {
   },
 
   onBossAlert(e) {
+    const finalFloor = this.floorIdx === FLOORS.length - 1;
     this.audio.play('bossRoar');
     this.audio.setScene('boss', this.floorIdx);
-    this.ui.banner('GUARDIAN OF THE THRONE', e.name, 3500);
+    this.ui.banner(finalFloor ? 'GUARDIAN OF THE THRONE' : 'GUARDIAN OF THE FLOOR', e.name, 3500);
     this.shake(11);
     this.updateObjective();
   },
 
   onBossEnrage(e) {
     this.audio.play('bossRoar');
-    this.ui.banner('FINAL FURY!', 'Morgrath gives himself to necromancy', 2600);
+    this.ui.banner('FINAL FURY!', `${e.name} gives in to necromancy`, 2600);
     this.shake(16);
     this.spawnShockwave(e.x, e.y, 2.9, '#ff6a5a');
     this.updateObjective();
   },
 
   onBossDefeated(e) {
+    const finalFloor = this.floorIdx === FLOORS.length - 1;
     this.audio.play('bossRoar');
     this.audio.play('portal');
     this.audio.setScene('explore', this.floorIdx);
@@ -216,7 +217,17 @@ export const roomMethods = {
         color: i % 3 === 0 ? '#ffd27a' : i % 3 === 1 ? '#d58aff' : '#9ce4ff', glow: true, rgb: i % 2 ? '190,100,255' : '255,200,120',
       });
     }
-    // The remaining minions crumble to dust.
+    if (!finalFloor) {
+      // A guardian (mini-boss) only unlocks the stairs to the next floor.
+      const st = this.dungeon.stairs;
+      if (st && st.kind === 'stairs' && !st.active) st.active = true;
+      this.ui.banner('THE GUARDIAN HAS FALLEN', 'The way down opens...', 2600);
+      this.ui.toast(`<b>${e.name}</b> has been defeated. The stairs awaken.`, 'level', 3400);
+      this.audio.play('levelReady');
+      this.updateObjective();
+      return;
+    }
+    // The final boss: the remaining minions crumble to dust and victory begins.
     for (const o of this.enemies) {
       if (o.alive && o !== e) {
         o.alive = false; o.hp = 0; o.state = 'dead'; o.deadT = 0; o.moving = false;
@@ -230,7 +241,7 @@ export const roomMethods = {
     this.projectiles = [];
     this.victoryT = 2.6;
     this.ui.banner('THE KING HAS FALLEN', 'The crypt falls silent...', 2600);
-    this.ui.toast('<b>Morgrath</b> has been defeated. His army crumbles to dust.', 'level', 3600);
+    this.ui.toast(`<b>${e.name}</b> has been defeated. His army crumbles to dust.`, 'level', 3600);
     this.updateObjective();
   }
 };

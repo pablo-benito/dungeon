@@ -5,7 +5,7 @@ import {
   TAU, clamp, damp, makeRng, randomSeedString,
   isoX, isoY, invIsoX, invIsoY, shakeCamera,
 } from './utils.js';
-import { FLOORS, generateDungeon, markRoomDiscovered, revealAround, roomAt, isFloor } from './dungeon.js';
+import { FLOORS, generateDungeon, markRoomDiscovered, revealRoom, revealAround, roomAt, isFloor } from './dungeon.js';
 import { createHero } from './entities.js';
 import { xpForLevel } from './progression.js';
 import { updateEnemies, computeFlow } from './ai.js';
@@ -93,11 +93,11 @@ export class Game {
     this.flags.dashReadyFlash = 0;
     this.flow = { dist: new Int16Array(d.width * d.height), queue: new Int32Array(d.width * d.height), ready: false, age: 0 };
     markRoomDiscovered(d, d.spawnRoom);
+    revealAround(d, hero.x, hero.y);
     // Light up a few nearby rooms so the title backdrop feels alive.
     const others = d.rooms.filter(r => !r.isSpawn && !r.isStairs && !r.isBoss)
       .sort((a, b) => Math.hypot(a.cx - hero.x, a.cy - hero.y) - Math.hypot(b.cx - hero.x, b.cy - hero.y));
-    for (const r of others.slice(0, 3)) markRoomDiscovered(d, r.id);
-    revealAround(d, hero.x, hero.y);
+    for (const r of others.slice(0, 3)) { markRoomDiscovered(d, r.id); revealRoom(d, r.id); }
     const ct = this._menuCamTarget();
     this.cam.x = ct.x; this.cam.y = ct.y; this.cam.shake = 0;
     this.ui.showTitle();

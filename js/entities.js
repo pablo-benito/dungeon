@@ -55,10 +55,11 @@ export function recalcHero(hero, healDelta = true) {
 export function createEnemy(spec, floorIdx, cfg, id, rng) {
   const def = ENEMY_DEFS[spec.type];
   const isBoss = spec.type === 'boss';
-  const hpMult = isBoss ? 1 : cfg.mult;
-  const dmgMult = isBoss ? 1 : (0.82 + 0.22 * cfg.mult);
-  const xpMult = isBoss ? 1 : (0.9 + 0.32 * floorIdx);
-  const speedMult = 1 + 0.035 * floorIdx;
+  const hpMult = isBoss ? (cfg.bossHpMult ?? 1) : cfg.mult;
+  const dmgMult = isBoss ? (cfg.bossDmgMult ?? 1) : (cfg.dmgMult ?? 1);
+  const xpMult = isBoss ? (cfg.bossXpMult ?? 1) : (cfg.xpMult ?? 1);
+  const speedMult = cfg.speedMult ?? 1;
+  void floorIdx;
   const maxHp = Math.round(def.hp * hpMult);
   const e = {
     id, type: spec.type, name: def.name, isBoss,

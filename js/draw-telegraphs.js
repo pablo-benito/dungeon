@@ -91,6 +91,8 @@ export function drawTelegraphs(ctx, game, origin, time) {
   const d = game.dungeon;
   for (const e of game.enemies) {
     if (!e.alive || e.state !== 'attack' || e.windupT <= 0) continue;
+    const etx = Math.floor(clamp(e.x, 0, d.width - 1)), ety = Math.floor(clamp(e.y, 0, d.height - 1));
+    if (!d.lit[ety * d.width + etx]) continue;
     const p = clamp(1 - e.windupT / Math.max(0.01, e.windupTotal), 0, 1);
     if (e.type === 'goblin') {
       drawWedge(ctx, origin, e.x, e.y, e.aimDirX, e.aimDirY, 1.38, 0.62, p, '244,92,70');

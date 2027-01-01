@@ -5,9 +5,9 @@ A lightweight Python harness to test the game in headless Chrome/Chromium over C
 | File | What it is |
 | --- | --- |
 | `cdp.py` | CDP client (`CDP`), static server (`start_server`) and Chrome launcher (`launch_chrome`, `stop_chrome`). |
-| `smoke.py` | Full smoke test with real keyboard and mouse input (44 checks). |
-| `stress.py` | Procedural generation across 15 seeds and a 5,040-step AI/combat simulation. |
-| `mobile.py` | Touch-phone emulation test with real touch events (22 checks). |
+| `smoke.py` | Full smoke test with real keyboard and mouse input (63 checks). |
+| `stress.py` | Procedural generation across 15 seeds × 6 floors and a 10,080-step AI/combat simulation. |
+| `mobile.py` | Touch-phone emulation test with real touch events (23 checks). |
 | `shots/` | Screenshots from `smoke.py` / `mobile.py` (ignored by git). |
 
 ## Running
@@ -57,7 +57,7 @@ asyncio.run(main())
 
 ## Tips for writing tests
 
-- To keep a run deterministic, place the hero or the enemies through `__game` (for example `__game.loadFloor(2)` or by moving `__game.hero`), but send real clicks and key presses.
+- To keep a run deterministic, place the hero or the enemies through `__game` (for example `__game.loadFloor(5)` or by moving `__game.hero`), but send real clicks and key presses.
 - Aiming uses the on-screen mouse position and the smoothed camera: wait ~0.5 s for the camera to settle (or reposition the target) before clicking.
 - If you move the hero with a dash, it may end up against a wall; for combat, put it back at `__game.dungeon.spawn`.
 - Killing enemies may open the level-up modal (`state === 'levelup'`): pick with `Digit1`/`Digit2`/`Digit3` or `__game.chooseUpgrade(i)`.

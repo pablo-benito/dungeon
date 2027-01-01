@@ -294,6 +294,29 @@ async def step_modals(s):
             f"upgrades {before} → {after['ups']}")
 
 
+async def step_deep_floor(s):
+    c = s.c
+    metrics = await c.eval("""(() => {
+      const g = window.__game;
+      const t0 = performance.now();
+      g.loadFloor(5);
+      const loadMs = performance.now() - t0;
+      const d = g.dungeon, cv = d.cache;
+      const cacheMB = (cv.width * cv.height * 4) / (1024 * 1024);
+      const heap = performance.memory ? performance.memory.usedJSHeapSize / (1024 * 1024) : null;
+      return { floor: g.floorIdx, name: d.cfg.name, w: d.width, h: d.height, rooms: d.rooms.length,
+               enemies: g.enemies.length, cacheMB, loadMs, heap };
+    })()""")
+    await asyncio.sleep(0.2)
+    s.check('Final floor (72x72) loads on mobile within time and memory budget',
+            metrics['floor'] == 5 and metrics['w'] == 72 and metrics['h'] == 72 and
+            metrics['enemies'] > 0 and metrics['cacheMB'] <= 64 and metrics['loadMs'] < 3000,
+            f"{metrics['name']}: {metrics['rooms']} rooms, {metrics['enemies']} enemies, "
+            f"cache {metrics['cacheMB']:.1f} MB, load {metrics['loadMs']:.0f} ms, "
+            f"JS heap {metrics['heap']:.1f} MB" if metrics['heap'] is not None else
+            f"{metrics['name']}: cache {metrics['cacheMB']:.1f} MB, load {metrics['loadMs']:.0f} ms")
+
+
 async def step_portrait(s):
     c = s.c
     # Landscape still playing → rotate to portrait.
@@ -353,6 +376,8 @@ async def run(s):
     await step_buttons(s)
     s.section('Pause and level-up modals')
     await step_modals(s)
+    s.section('Final floor load and memory')
+    await step_deep_floor(s)
     s.section('Portrait layout')
     await step_portrait(s)
 
