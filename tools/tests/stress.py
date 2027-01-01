@@ -34,7 +34,8 @@ JS_GENERATION = """(() => {
   const g = window.__game;
   const seeds = %s;
   const FLOORS_N = %d;
-  const out = { floors: 0, errors: [], issues: [], fovIssues: [], chests: 0, enemies: 0, bossHp: 0,
+  const out = { floors: 0, errors: [], issues: [], fovIssues: [], roomIssues: [], roomKinds: {},
+                ambushRooms: 0, ambushTriggered: 0, ambushEnemies: 0, chests: 0, enemies: 0, bossHp: 0,
                 byType: {}, byFloor: Array.from({ length: FLOORS_N }, () => ({})),
                 props: {}, altars: 0, altarOutcomes: {}, carpets: 0, bones: 0, webs: 0,
                 floorsWithAltar: 0, floorsWithCarpet: 0, floorsWithBones: 0, floorsWithWebs: 0 };
@@ -171,6 +172,69 @@ JS_GENERATION = """(() => {
           if (g.blocked(e.x, e.y, e.radius * 0.8)) out.issues.push(seed + '/' + f + ': ' + e.type + ' in a blocked area');
           if (e.roomId < 0) out.issues.push(seed + '/' + f + ': enemy with no room');
         }
+
+        // --- Room archetypes (Phase 2) ---
+        const kindCount = {};
+        for (const r of d.rooms) {
+          kindCount[r.kind] = (kindCount[r.kind] || 0) + 1;
+          out.roomKinds[r.kind] = (out.roomKinds[r.kind] || 0) + 1;
+          if (r.discovered && !r.isSpawn) out.roomIssues.push(seed + '/' + f + ': room ' + r.id + ' starts discovered');
+          if (r.kind === 'spawn' && !r.isSpawn) out.roomIssues.push(seed + '/' + f + ': spawn kind mismatch');
+          if ((r.kind === 'boss') !== !!r.isBoss) out.roomIssues.push(seed + '/' + f + ': boss kind mismatch');
+          if ((r.kind === 'stairs') !== (!!r.isStairs && !r.isBoss)) out.roomIssues.push(seed + '/' + f + ': stairs kind mismatch');
+        }
+        for (const kind of ['hall', 'treasure', 'ambush', 'altar']) {
+          const want = (d.cfg.roomMix && d.cfg.roomMix[kind]) || 0;
+          if ((kindCount[kind] || 0) !== want)
+            out.roomIssues.push(seed + '/' + f + ': ' + kind + ' rooms ' + (kindCount[kind] || 0) + '/' + want);
+        }
+        for (const r of d.rooms) {
+          const roomProps = d.props.filter(p => p.roomId === r.id);
+          const roomEnemies = g.enemies.filter(e => e.alive && e.roomId === r.id);
+          if (r.kind === 'hall') {
+            const pillars = roomProps.filter(p => p.type === 'pillar');
+            if (pillars.length < 2) out.roomIssues.push(seed + '/' + f + ': hall ' + r.id + ' has ' + pillars.length + ' pillars');
+            if (pillars.some(p => p.variant !== 0)) out.roomIssues.push(seed + '/' + f + ': hall ' + r.id + ' has broken pillars');
+            if (roomProps.some(p => p.type === 'crate' || p.type === 'barrel'))
+              out.roomIssues.push(seed + '/' + f + ': hall ' + r.id + ' has clutter');
+          } else if (r.kind === 'treasure') {
+            const chests = d.chests.filter(c => c.roomId === r.id);
+            const per = Math.max(1, d.cfg.treasureChests || 2);
+            if (chests.length < per) out.roomIssues.push(seed + '/' + f + ': vault ' + r.id + ' has ' + chests.length + '/' + per + ' chests');
+            if (roomProps.filter(p => p.type === 'goldpile').length < 1)
+              out.roomIssues.push(seed + '/' + f + ': vault ' + r.id + ' has no gold piles');
+            if (roomEnemies.length < 3) out.roomIssues.push(seed + '/' + f + ': vault ' + r.id + ' is not guarded (' + roomEnemies.length + ')');
+          } else if (r.kind === 'altar') {
+            if (!roomProps.some(p => p.type === 'altar'))
+              out.roomIssues.push(seed + '/' + f + ': altar chamber ' + r.id + ' has no altar');
+          } else if (r.kind === 'ambush') {
+            out.ambushRooms++;
+            if (roomEnemies.length !== 0) out.roomIssues.push(seed + '/' + f + ': ambush ' + r.id + ' starts with enemies');
+            if (!r.ambush || !Array.isArray(r.ambush.types) || r.ambush.types.length < 3 || r.ambush.triggered)
+              out.roomIssues.push(seed + '/' + f + ': ambush ' + r.id + ' has an invalid setup');
+            else {
+              const before = g.enemies.length;
+              // Real room-entry path: discovering the room springs the ambush.
+              g.onRoomDiscovered(r.id);
+              const added = g.enemies.slice(before);
+              out.ambushTriggered++;
+              out.ambushEnemies += added.length;
+              if (!r.ambush.triggered || !r.discovered)
+                out.roomIssues.push(seed + '/' + f + ': ambush ' + r.id + ' did not trigger on discovery');
+              if (added.length !== r.ambush.types.length)
+                out.roomIssues.push(seed + '/' + f + ': ambush ' + r.id + ' spawned ' + added.length + '/' + r.ambush.types.length);
+              for (const e of added) {
+                if (!e.alive || e.roomId !== r.id || !e.alerted)
+                  out.roomIssues.push(seed + '/' + f + ': ambush ' + r.id + ' spawned an invalid enemy');
+                if (g.blocked(e.x, e.y, e.radius * 0.8))
+                  out.roomIssues.push(seed + '/' + f + ': ambush ' + r.id + ' enemy inside a wall/prop');
+              }
+              g.onRoomDiscovered(r.id);
+              if (g.enemies.length !== before + added.length)
+                out.roomIssues.push(seed + '/' + f + ': ambush ' + r.id + ' triggered twice');
+            }
+          }
+        }
       } catch (err) {
         out.errors.push(seed + '/' + f + ': ' + ((err && err.stack) || err));
       }
@@ -293,6 +357,17 @@ async def amain(argv):
             s.check('Altars can be both blessing and trap',
                     gen['altarOutcomes'].get('heal', 0) > 0 and gen['altarOutcomes'].get('trap', 0) > 0,
                     ', '.join(f'{k}:{v}' for k, v in sorted(gen['altarOutcomes'].items())))
+            kinds = gen['roomKinds']
+            archetypes_ok = (not gen['roomIssues']
+                             and all(kinds.get(k, 0) > 0 for k in ('hall', 'treasure', 'ambush', 'altar'))
+                             and gen['ambushRooms'] > 0
+                             and gen['ambushTriggered'] == gen['ambushRooms'])
+            s.check('Room archetypes on every floor: halls, vaults, ambushes and altar chambers',
+                    archetypes_ok,
+                    '; '.join(gen['roomIssues'][:4]) if gen['roomIssues'] else
+                    (', '.join(f'{k}:{kinds.get(k, 0)}' for k in ('hall', 'treasure', 'ambush', 'altar'))
+                     + f" · ambushes {gen['ambushTriggered']}/{gen['ambushRooms']} sprung "
+                     f"({gen['ambushEnemies']} hidden enemies)"))
 
             s.section(f'AI and combat simulation ({len(SEEDS_AI)} seeds × {FLOORS_N} floors × 420 steps)')
             ai = await c.eval(JS_AI % (repr(SEEDS_AI).replace("'", '"'), FLOORS_N))

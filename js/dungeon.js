@@ -12,7 +12,8 @@ export const FLOORS = [
   {
     num: 1, roman: 'I', name: 'The Catacombs', tag: 'catacumbas',
     width: 48, height: 48, rooms: 9, minRoom: 6, maxRoom: 10, mult: 1.0, boss: false,
-    chests: 2, altars: 1, loops: 1,
+    chests: 2, altars: 1, loops: 1, treasureChests: 2,
+    roomMix: { hall: 1, treasure: 1, ambush: 1, altar: 1 },
     enemyCount: [2, 3], extraEnemyChance: 0, defaultMelee: 'goblin',
     enemyComp: [['goblin', 0.58], ['orc', 0.22], ['skeleton', 0.20]],
     xpMult: 1.0, dmgMult: 1.0, speedMult: 1.0, coinMult: 1.0, itemScale: 0,
@@ -21,7 +22,8 @@ export const FLOORS = [
   {
     num: 2, roman: 'II', name: 'The Drowned Galleries', tag: 'galerias',
     width: 56, height: 56, rooms: 11, minRoom: 6, maxRoom: 11, mult: 1.5, boss: false,
-    chests: 3, altars: 2, loops: 2,
+    chests: 3, altars: 2, loops: 2, treasureChests: 2,
+    roomMix: { hall: 1, treasure: 1, ambush: 1, altar: 1 },
     enemyCount: [3, 4], extraEnemyChance: 0.15, defaultMelee: 'orc',
     enemyComp: [['goblin', 0.40], ['orc', 0.28], ['skeleton', 0.24], ['chaos', 0.08]],
     xpMult: 1.22, dmgMult: 1.12, speedMult: 1.03, coinMult: 1.25, itemScale: 1,
@@ -30,7 +32,8 @@ export const FLOORS = [
   {
     num: 3, roman: 'III', name: 'The Fungal Warrens', tag: 'esporas',
     width: 60, height: 60, rooms: 12, minRoom: 7, maxRoom: 11, mult: 2.0, boss: false,
-    chests: 3, altars: 2, loops: 2,
+    chests: 3, altars: 2, loops: 2, treasureChests: 2,
+    roomMix: { hall: 1, treasure: 1, ambush: 2, altar: 1 },
     enemyCount: [3, 4], extraEnemyChance: 0.18, defaultMelee: 'orc',
     enemyComp: [['goblin', 0.34], ['orc', 0.30], ['skeleton', 0.24], ['chaos', 0.12]],
     xpMult: 1.54, dmgMult: 1.25, speedMult: 1.06, coinMult: 1.55, itemScale: 2,
@@ -39,7 +42,8 @@ export const FLOORS = [
   {
     num: 4, roman: 'IV', name: 'The Ember Forges', tag: 'forjas',
     width: 64, height: 64, rooms: 14, minRoom: 7, maxRoom: 12, mult: 2.55, boss: false,
-    chests: 4, altars: 3, loops: 2,
+    chests: 4, altars: 3, loops: 2, treasureChests: 2,
+    roomMix: { hall: 2, treasure: 1, ambush: 2, altar: 1 },
     enemyCount: [3, 5], extraEnemyChance: 0.20, defaultMelee: 'orc',
     enemyComp: [['goblin', 0.26], ['orc', 0.32], ['skeleton', 0.24], ['chaos', 0.18]],
     xpMult: 1.90, dmgMult: 1.40, speedMult: 1.09, coinMult: 1.90, itemScale: 3,
@@ -48,7 +52,8 @@ export const FLOORS = [
   {
     num: 5, roman: 'V', name: 'The Frozen Reliquary', tag: 'reliquario',
     width: 68, height: 68, rooms: 16, minRoom: 7, maxRoom: 12, mult: 3.15, boss: false,
-    chests: 4, altars: 3, loops: 3,
+    chests: 4, altars: 3, loops: 3, treasureChests: 3,
+    roomMix: { hall: 2, treasure: 1, ambush: 2, altar: 2 },
     enemyCount: [4, 5], extraEnemyChance: 0.18, defaultMelee: 'orc',
     enemyComp: [['goblin', 0.22], ['orc', 0.30], ['skeleton', 0.28], ['chaos', 0.20]],
     xpMult: 2.30, dmgMult: 1.58, speedMult: 1.12, coinMult: 2.30, itemScale: 4,
@@ -57,7 +62,8 @@ export const FLOORS = [
   {
     num: 6, roman: 'VI', name: 'The Throne of Bones', tag: 'trono',
     width: 72, height: 72, rooms: 18, minRoom: 8, maxRoom: 13, mult: 3.8, boss: true,
-    chests: 5, altars: 4, loops: 3,
+    chests: 5, altars: 4, loops: 3, treasureChests: 2,
+    roomMix: { hall: 2, treasure: 2, ambush: 2, altar: 2 },
     enemyCount: [3, 5], extraEnemyChance: 0.20, defaultMelee: 'orc',
     enemyComp: [['goblin', 0.18], ['orc', 0.32], ['skeleton', 0.28], ['chaos', 0.22]],
     xpMult: 2.75, dmgMult: 1.78, speedMult: 1.15, coinMult: 2.75, itemScale: 5,
@@ -167,8 +173,12 @@ export function generateDungeon(seedStr, floorIdx) {
     stairs: null, boss: null, spawn: { x: 0, y: 0 }, spawnRoom: 0,
   };
 
-  // 1. Non-overlapping rectangular rooms.
+  // 1. Non-overlapping rectangular rooms. The first few slots are reserved for
+  // large chambers so the hall rooms always feel grand (one extra slot covers the
+  // case where the stairs/boss room ends up among them).
   const targetRooms = cfg.rooms;
+  const hallSlots = Math.max(0, (cfg.roomMix && cfg.roomMix.hall) || 0);
+  const bigRooms = hallSlots > 0 ? hallSlots + 1 : 0;
   let attempts = 0;
   while (d.rooms.length < targetRooms && attempts < 2000) {
     attempts++;
@@ -176,6 +186,7 @@ export function generateDungeon(seedStr, floorIdx) {
     let rw = randInt(rng, cfg.minRoom - relax, cfg.maxRoom);
     let rh = randInt(rng, cfg.minRoom - relax, cfg.maxRoom);
     if (d.rooms.length === 0) { rw = 9; rh = 9; }
+    else if (d.rooms.length <= bigRooms) { rw = cfg.maxRoom; rh = cfg.maxRoom; }
     const margin = attempts > 900 ? 1 : 2;
     const rx = randInt(rng, 2, W - rw - 3);
     const ry = randInt(rng, 2, H - rh - 3);
@@ -187,7 +198,8 @@ export function generateDungeon(seedStr, floorIdx) {
     d.rooms.push({
       id: d.rooms.length, x: rx, y: ry, w: rw, h: rh,
       cx: rx + rw / 2, cy: ry + rh / 2,
-      style: 0, discovered: false, isSpawn: d.rooms.length === 0, isStairs: false, isBoss: false,
+      style: 0, kind: 'normal', discovered: false, isSpawn: d.rooms.length === 0, isStairs: false, isBoss: false,
+      ambush: null,
     });
   }
   const rooms = d.rooms;
@@ -238,6 +250,54 @@ export function generateDungeon(seedStr, floorIdx) {
   } else { far.isStairs = true; }
   const startRoom = rooms[0];
 
+  // 5b. Room archetypes (Phase 2): grand halls, treasure vaults, ambush rooms
+  // and altar chambers. The starting, stairs and boss rooms stay untouched.
+  for (const r of rooms) {
+    r.kind = r.isSpawn ? 'spawn' : r.isBoss ? 'boss' : r.isStairs ? 'stairs' : 'normal';
+  }
+  const eligible = rooms.filter(r => r.kind === 'normal');
+  const mix = cfg.roomMix || {};
+  const shuffleWith = (arr, rand) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+  const assignKinds = (kind, count, prefer, largest = false) => {
+    let pool = eligible.filter(r => r.kind === 'normal');
+    if (prefer) {
+      const preferred = pool.filter(prefer);
+      if (preferred.length >= count) pool = preferred;
+    }
+    if (largest) pool.sort((a, b) => (b.w * b.h - a.w * a.h) || (a.id - b.id));
+    else shuffleWith(pool, rng);
+    const n = Math.min(count || 0, pool.length);
+    for (let k = 0; k < n; k++) pool[k].kind = kind;
+  };
+  assignKinds('hall', mix.hall, null, true);
+  assignKinds('treasure', mix.treasure, r => r.w >= 7 && r.h >= 7);
+  // Altar chambers need exposed wall tiles for the shrine (a room completely
+  // ringed by carved corridors has none); the decor pass also has a freestanding
+  // fallback, but preferring walled rooms keeps the shrine against a wall.
+  const wallFaces = (r) => {
+    let n = 0;
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+      if (d.tiles[y * W + x] !== T_FLOOR || d.roomId[y * W + x] !== r.id) continue;
+      if (y > 0 && d.tiles[(y - 1) * W + x] !== T_FLOOR) n++;
+      if (x > 0 && d.tiles[y * W + x - 1] !== T_FLOOR) n++;
+    }
+    return n;
+  };
+  assignKinds('altar', mix.altar, r => r.w >= 8 && r.h >= 8 && wallFaces(r) >= 3);
+  assignKinds('ambush', mix.ambush, r => r.w >= 7 && r.h >= 7);
+  for (const r of rooms) {
+    if (r.kind === 'spawn') r.style = 0;
+    else if (r.kind === 'boss' || r.kind === 'altar') r.style = 3;
+    else if (r.kind === 'treasure') r.style = 1;
+    else if (r.kind === 'ambush') r.style = 2;
+  }
+
   // 6. Interior obstacles (pillars, crates, barrels) and chests.
   const addObstacle = (x, y, r, kind, roomId, propRef) => {
     d.obstacles.push({ x, y, r, kind, roomId, prop: propRef });
@@ -263,13 +323,36 @@ export function generateDungeon(seedStr, floorIdx) {
     if (r.isSpawn) continue;
     const ct = centerTile(r);
     const isBig = r.w >= 10 && r.h >= 10;
-    const pillarCount = r.isBoss ? (isBig ? 4 : 2) : (rng() < 0.72 ? (isBig ? (rng() < 0.55 ? 4 : 2) : 1) : 0);
-    const pillarCands = [];
-    if (r.isBoss) {
-      const ox = r.w >= 11 ? 2 : 2, oy = r.h >= 11 ? 2 : 2;
+    let pillarCount, pillarCands = [];
+    if (r.kind === 'hall') {
+      // Grand hall: a symmetrical colonnade of intact pillars leaving a clear central aisle.
+      const alongX = r.w >= r.h;
+      const along = alongX ? r.w : r.h;
+      const cross = alongX ? r.h : r.w;
+      const lines = [];
+      if (along >= 11) lines.push(2, Math.floor((along - 1) / 2), along - 3);
+      else if (along >= 8) lines.push(2, along - 3);
+      else lines.push(Math.max(2, Math.floor((along - 1) / 2)));
+      const uniq = [];
+      for (const l of lines) {
+        if (l < 2 || l > along - 3) continue;
+        if (uniq.length && l - uniq[uniq.length - 1] < 3) continue;
+        uniq.push(l);
+      }
+      const crossLines = [2, cross - 3];
+      for (const l of uniq) for (const cr of crossLines) {
+        const tx = alongX ? r.x + l : r.x + cr;
+        const ty = alongX ? r.y + cr : r.y + l;
+        pillarCands.push([tx, ty]);
+      }
+      pillarCount = pillarCands.length;
+    } else if (r.isBoss) {
+      pillarCount = isBig ? 4 : 2;
+      const ox = 2, oy = 2;
       pillarCands.push([r.x + ox, r.y + oy], [r.x + r.w - 1 - ox, r.y + r.h - 1 - oy]);
       if (pillarCount >= 4) pillarCands.push([r.x + r.w - 1 - ox, r.y + oy], [r.x + ox, r.y + r.h - 1 - oy]);
     } else {
+      pillarCount = rng() < 0.72 ? (isBig ? (rng() < 0.55 ? 4 : 2) : 1) : 0;
       for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
         if (Math.abs(dx) < 2 && Math.abs(dy) < 2) continue; // keep the centre clear
         if (Math.abs(dx) + Math.abs(dy) > 5) continue;
@@ -278,16 +361,20 @@ export function generateDungeon(seedStr, floorIdx) {
       }
     }
     let placedPillars = 0;
-    for (let tries = 0; tries < 40 && placedPillars < pillarCount; tries++) {
+    for (let tries = 0; tries < 60 && placedPillars < pillarCount; tries++) {
       const [tx, ty] = pillarCands.length ? pick(rng, pillarCands) : [ct.x, ct.y];
       const tooClose = d.props.some(p => p.type === 'pillar' && Math.max(Math.abs(p.tx - tx), Math.abs(p.ty - ty)) < 3);
       if (tooClose || !cellFreeForProp(tx, ty, 0.34)) continue;
-      addProp('pillar', tx, ty, 0.34, r.id, true);
+      const pillar = addProp('pillar', tx, ty, 0.34, r.id, true);
+      if (r.kind === 'hall') pillar.variant = 0; // intact colonnade
       placedPillars++;
     }
 
-    // Crates and barrels: fewer in the boss room to leave the arena clear.
-    const crateCount = r.isBoss ? randInt(rng, 0, 1) : randInt(rng, 1, 3);
+    // Crates and barrels: fewer in the boss room to leave the arena clear; halls and
+    // treasure/altar chambers stay uncluttered.
+    const crateCount = r.isBoss || r.kind === 'hall' || r.kind === 'altar'
+      ? 0
+      : r.kind === 'treasure' ? randInt(rng, 0, 1) : randInt(rng, 1, 3);
     let placedCrates = 0;
     for (let tries = 0; tries < 50 && placedCrates < crateCount; tries++) {
       const tx = randInt(rng, r.x + 2, r.x + r.w - 3);
@@ -299,27 +386,35 @@ export function generateDungeon(seedStr, floorIdx) {
     }
   }
 
-  // Chests: configured per floor, in normal rooms (never in the starting or boss room).
-  const chestRooms = rooms.filter(r => !r.isSpawn && !r.isBoss);
-  for (let i = chestRooms.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [chestRooms[i], chestRooms[j]] = [chestRooms[j], chestRooms[i]]; }
-  const chestGoal = Math.min(chestRooms.length, cfg.chests);
-  for (let k = 0; k < chestGoal; k++) {
-    const r = chestRooms[k];
-    let placed = false;
-    for (let tries = 0; tries < 60 && !placed; tries++) {
+  // Chests: treasure vaults hold several chests (configured per floor); the rest are
+  // scattered across other rooms. Never in the starting or boss room.
+  const placeChest = (r) => {
+    for (let tries = 0; tries < 90; tries++) {
       const tx = randInt(rng, r.x + 1, r.x + r.w - 2);
       const ty = randInt(rng, r.y + 1, r.y + r.h - 2);
-      if (Math.hypot(tx + 0.5 - r.cx, ty + 0.5 - r.cy) < 1.7) continue;
+      if (Math.hypot(tx + 0.5 - r.cx, ty + 0.5 - r.cy) < 1.5) continue;
       if (d.navBlocked[ty * W + tx] || !isFloor(d, tx, ty)) continue;
+      if (d.chests.some(c => Math.hypot(c.x - (tx + 0.5), c.y - (ty + 0.5)) < 2.4)) continue;
       if (circleHitsExisting(tx + 0.5, ty + 0.5, 0.36, d.obstacles, 0.3)) continue;
       if (!cellFreeForProp(tx, ty, 0.34)) continue;
-      const chest = { id: k, tx, ty, x: tx + 0.5, y: ty + 0.5, r: 0.34, roomId: r.id, opened: false, openT: 0, variant: k % 2 };
+      const id = d.chests.length;
+      const chest = { id, tx, ty, x: tx + 0.5, y: ty + 0.5, r: 0.34, roomId: r.id, opened: false, openT: 0, variant: id % 2 };
       d.chests.push(chest);
       d.navBlocked[ty * W + tx] = 1;
       addObstacle(chest.x, chest.y, 0.34, 'chest', r.id, null);
-      placed = true;
+      return true;
     }
+    return false;
+  };
+  const treasurePer = Math.max(1, cfg.treasureChests || 2);
+  for (const r of rooms) {
+    if (r.kind !== 'treasure') continue;
+    for (let k = 0; k < treasurePer; k++) placeChest(r);
   }
+  const extraChestGoal = Math.max(0, cfg.chests - d.chests.length);
+  const chestRooms = rooms.filter(r => !r.isSpawn && !r.isBoss && r.kind !== 'treasure');
+  for (let i = chestRooms.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [chestRooms[i], chestRooms[j]] = [chestRooms[j], chestRooms[i]]; }
+  for (let k = 0; k < Math.min(chestRooms.length, extraChestGoal); k++) placeChest(chestRooms[k]);
 
   // 6b. Dungeon dressing: furniture, altars, carpets, bones and cobwebs.
   // A separate RNG keeps the existing layout (pillars, chests, enemies, torches)
@@ -379,6 +474,13 @@ export function generateDungeon(seedStr, floorIdx) {
     addObstacle(x, y, r, type, roomId, prop);
     return prop;
   };
+  const addFloorProp = (type, tx, ty, r, extra = {}) => {
+    const x = tx + 0.5, y = ty + 0.5;
+    const prop = { type, tx, ty, x, y, r: 0.16, roomId: r.id, solid: false, phase: decorRng() * 6, variant: dInt(0, 2), ...extra };
+    d.props.push(prop);
+    occupied.add(ty * W + tx);
+    return prop;
+  };
   const collectWallSpots = (r, rad, margin) => {
     const out = [];
     for (let ty = r.y; ty < r.y + r.h; ty++) for (let tx = r.x; tx < r.x + r.w; tx++) {
@@ -417,40 +519,103 @@ export function generateDungeon(seedStr, floorIdx) {
   };
 
   // Altars first so they always get a good wall spot (configured per floor).
+  // Every altar chamber gets its shrine first; the remaining altars are spread
+  // across ordinary/hall/stairs rooms.
   const altarTarget = cfg.altars;
   let altarsPlaced = 0;
-  for (const r of shuffle(rooms.slice())) {
-    if (altarsPlaced >= altarTarget) break;
+  const placeAltarIn = (r) => {
+    if (altarsPlaced >= altarTarget) return false;
+    if (d.props.some(p => p.type === 'altar' && p.roomId === r.id)) return false;
     const outcome = decorRng() < 0.42 ? 'trap' : 'heal';
-    const altar = placeWallProp(r, 'altar', 0.38, { used: false, outcome }, 0.34);
-    if (altar) {
-      altarsPlaced++;
-      // Keep the tiles next to the altar free so furniture never walls it off.
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = altar.tx + dx, ny = altar.ty + dy;
-        if (isFloor(d, nx, ny)) reserved.add(ny * W + nx);
+    let altar = placeWallProp(r, 'altar', 0.38, { used: false, outcome }, 0.34);
+    if (!altar && r.kind === 'altar') {
+      // Freestanding dais fallback for a chamber with every wall face opened up
+      // by carved corridors: pick a clear interior tile instead.
+      const spots = [];
+      for (let ty = r.y + 1; ty <= r.y + r.h - 2; ty++) for (let tx = r.x + 1; tx <= r.x + r.w - 2; tx++) {
+        if (!canUseDecorTile(r, tx, ty)) continue;
+        if (circleHitsExisting(tx + 0.5, ty + 0.5, 0.38, d.obstacles, 0.34)) continue;
+        spots.push([tx, ty]);
       }
+      if (spots.length) {
+        const [tx, ty] = dPick(spots);
+        altar = addDecorProp('altar', tx, ty, 0.38, r.id, { used: false, outcome });
+      }
+    }
+    if (!altar) return false;
+    altarsPlaced++;
+    // Keep the tiles next to the altar free so furniture never walls it off.
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = altar.tx + dx, ny = altar.ty + dy;
+      if (isFloor(d, nx, ny)) reserved.add(ny * W + nx);
+    }
+    return true;
+  };
+  for (const r of shuffle(rooms.filter(r => r.kind === 'altar'))) {
+    if (altarsPlaced >= altarTarget) break;
+    placeAltarIn(r);
+  }
+  for (const r of shuffle(rooms.filter(r => r.kind !== 'altar' && !r.isSpawn && !r.isBoss && r.kind !== 'treasure' && r.kind !== 'ambush'))) {
+    if (altarsPlaced >= altarTarget) break;
+    placeAltarIn(r);
+  }
+  if (altarsPlaced < altarTarget) {
+    for (const r of shuffle(rooms.filter(r => !r.isSpawn && !r.isBoss))) {
+      if (altarsPlaced >= altarTarget) break;
+      placeAltarIn(r);
     }
   }
 
   const decor = cfg.decor;
   for (const r of rooms) {
     const isBoss = r.isBoss;
-    // Bookshelves and weapon racks along the back walls.
-    const shelves = isBoss ? (decorRng() < 0.6 ? 1 : 0) : dInt(0, decor.shelvesMax);
+    let shelves, racks, statues, tables = 0;
+    if (r.kind === 'hall') {
+      shelves = dInt(0, Math.min(1, decor.shelvesMax));
+      racks = dInt(1, Math.max(1, Math.min(2, decor.racksMax)));
+      statues = dInt(2, Math.max(2, decor.statuesMax));
+    } else if (r.kind === 'treasure') {
+      shelves = dInt(0, 1);
+      racks = 0;
+      statues = dInt(1, Math.max(1, decor.statuesMax));
+    } else if (r.kind === 'altar') {
+      shelves = dInt(0, 1);
+      racks = 0;
+      statues = dInt(2, Math.max(2, decor.statuesMax));
+    } else if (r.kind === 'ambush') {
+      // Sparse cover so the hidden enemies have room to spring out.
+      shelves = dInt(0, 1);
+      racks = 0;
+      statues = dInt(0, 1);
+    } else {
+      // Bookshelves and weapon racks along the back walls.
+      shelves = isBoss ? (decorRng() < 0.6 ? 1 : 0) : dInt(0, decor.shelvesMax);
+      racks = dInt(0, Math.min(1, decor.racksMax));
+      if (r.w >= 10 && decor.racksMax > 1 && decorRng() < 0.35) racks = Math.min(decor.racksMax, racks + 1);
+      if (isBoss) racks = decorRng() < 0.5 ? Math.min(1, decor.racksMax) : 0;
+      statues = isBoss ? dInt(2, 4) : dInt(0, decor.statuesMax);
+      if (!isBoss) {
+        tables = decorRng() < decor.tableChance ? 1 : 0;
+        if (r.w >= 10 && r.h >= 9 && decorRng() < 0.3) tables++;
+      }
+    }
     for (let k = 0; k < shelves; k++) placeWallProp(r, 'bookshelf', 0.34, {}, 0.22);
-    let racks = dInt(0, Math.min(1, decor.racksMax));
-    if (r.w >= 10 && decor.racksMax > 1 && decorRng() < 0.35) racks = Math.min(decor.racksMax, racks + 1);
-    if (isBoss) racks = decorRng() < 0.5 ? Math.min(1, decor.racksMax) : 0;
     for (let k = 0; k < racks; k++) placeWallProp(r, 'weaponrack', 0.34, {}, 0.22);
-    // Statues near the walls (more in the boss room).
-    const statues = isBoss ? dInt(2, 4) : dInt(0, decor.statuesMax);
     for (let k = 0; k < statues; k++) placeWallProp(r, 'statue', 0.36, {}, 0.2);
-    // Tables with integrated chairs in the open area (never in the boss arena).
-    if (!isBoss) {
-      let tables = decorRng() < decor.tableChance ? 1 : 0;
-      if (r.w >= 10 && r.h >= 9 && decorRng() < 0.3) tables++;
-      for (let k = 0; k < tables; k++) placeOpenProp(r, 'table', 0.42);
+    for (let k = 0; k < tables; k++) placeOpenProp(r, 'table', 0.42);
+
+    // Treasure vaults are strewn with gold piles (decorative, non-blocking).
+    if (r.kind === 'treasure') {
+      const piles = dInt(3, 5);
+      for (let k = 0; k < piles; k++) {
+        for (let tries = 0; tries < 50; tries++) {
+          const tx = dInt(r.x + 1, r.x + r.w - 2), ty = dInt(r.y + 1, r.y + r.h - 2);
+          if (!canUseDecorTile(r, tx, ty)) continue;
+          if (circleHitsExisting(tx + 0.5, ty + 0.5, 0.18, d.obstacles, 0.16)) continue;
+          addFloorProp('goldpile', tx, ty, r);
+          break;
+        }
+      }
     }
   }
 
@@ -475,6 +640,23 @@ export function generateDungeon(seedStr, floorIdx) {
       addCarpet(r, Math.floor(r.cx - w / 2), Math.floor(r.cy - h / 2), w, h, 3);
       continue;
     }
+    if (r.kind === 'hall') {
+      // Long runner down the central aisle of the hall.
+      if (r.w >= r.h) addCarpet(r, Math.floor(r.cx) - 1, r.y + 2, 2, r.h - 4, r.style);
+      else addCarpet(r, r.x + 2, Math.floor(r.cy) - 1, r.w - 4, 2, r.style);
+      continue;
+    }
+    if (r.kind === 'treasure') {
+      const w = Math.min(4, Math.max(2, r.w - 4)), h = Math.min(4, Math.max(2, r.h - 4));
+      addCarpet(r, Math.floor(r.cx - w / 2), Math.floor(r.cy - h / 2), w, h, 1);
+      continue;
+    }
+    if (r.kind === 'altar') {
+      const w = clamp(r.w - 4, 3, 5), h = clamp(r.h - 4, 3, 5);
+      addCarpet(r, Math.floor(r.cx - w / 2), Math.floor(r.cy - h / 2), w, h, 3);
+      continue;
+    }
+    if (r.kind === 'ambush' && decorRng() < 0.5) continue;
     if (decorRng() > (r.isSpawn ? 1 : decor.rugChance)) continue;
     const w = dInt(2, Math.max(2, Math.min(4, r.w - 2)));
     const h = dInt(2, Math.max(2, Math.min(4, r.h - 2)));
@@ -550,19 +732,8 @@ export function generateDungeon(seedStr, floorIdx) {
     return { x: room.cx + (rng() - 0.5), y: room.cy + (rng() - 0.5) };
   };
 
-  for (const r of rooms) {
-    if (r.isSpawn) continue;
-    const taken = [];
-    if (r.isBoss) {
-      d.enemySpecs.push({ type: 'boss', x: far.cx, y: far.cy - 1.3, homeX: far.cx, homeY: far.cy - 1.3, roomId: r.id });
-      continue;
-    }
-    const counts = cfg.enemyCount;
-    let count = randInt(rng, counts[0], counts[1]);
-    if (r.isStairs) count += 1;
-    // Configured chance of an extra enemy on deeper floors.
-    if (cfg.extraEnemyChance > 0 && rng() < cfg.extraEnemyChance) count += 1;
-    let types = [];
+  const rollTypes = (count) => {
+    const types = [];
     for (let k = 0; k < count; k++) types.push(pickType());
     // At most one Chaos Warrior per room: they are elite encounters.
     let chaosSeen = 0;
@@ -574,6 +745,38 @@ export function generateDungeon(seedStr, floorIdx) {
     // Ensures at least one melee enemy and some variety in large rooms.
     if (!types.some(t => t === 'goblin' || t === 'orc' || t === 'chaos')) types[0] = cfg.defaultMelee;
     if (count >= 3 && new Set(types).size === 1) types[count - 1] = types[0] === 'goblin' ? 'skeleton' : 'goblin';
+    return types;
+  };
+  for (const r of rooms) {
+    if (r.isSpawn) continue;
+    const taken = [];
+    if (r.isBoss) {
+      d.enemySpecs.push({ type: 'boss', x: far.cx, y: far.cy - 1.3, homeX: far.cx, homeY: far.cy - 1.3, roomId: r.id });
+      continue;
+    }
+    const counts = cfg.enemyCount;
+    // Ambush rooms look empty until the hero steps in; then hidden enemies spring out.
+    if (r.kind === 'ambush') {
+      const base = randInt(rng, counts[0], counts[1]);
+      r.ambush = { types: rollTypes(Math.max(3, base + 2)), triggered: false };
+      continue;
+    }
+    let count = randInt(rng, counts[0], counts[1]);
+    if (r.isStairs) count += 1;
+    if (r.kind === 'hall') count += 1;
+    if (r.kind === 'treasure') count += 2;
+    // Configured chance of an extra enemy on deeper floors.
+    if (cfg.extraEnemyChance > 0 && rng() < cfg.extraEnemyChance) count += 1;
+    const types = rollTypes(count);
+    if (r.kind === 'treasure') {
+      // The vault is guarded by the toughest enemy available on this floor.
+      const has = (t) => comp.some(([k, p]) => k === t && p > 0);
+      const guard = has('chaos') ? 'chaos' : has('orc') ? 'orc' : cfg.defaultMelee;
+      types[0] = guard;
+      if (guard === 'chaos') {
+        for (let k = 1; k < types.length; k++) if (types[k] === 'chaos') types[k] = k % 2 ? 'orc' : 'skeleton';
+      }
+    }
     for (const type of types) {
       const spot = freeSpotInRoom(r, taken, 1.15);
       taken.push(spot);
@@ -661,8 +864,10 @@ export function generateDungeon(seedStr, floorIdx) {
   const torchList = [];
   for (const [key, list] of groups) {
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-    const spacing = key === 'corridor' ? 8 : 4.2;
-    const maxCount = key === 'corridor' ? 3 : 5;
+    const firstRid = list.length ? list[0].roomId : -1;
+    const isHall = firstRid >= 0 && rooms[firstRid] && rooms[firstRid].kind === 'hall';
+    const spacing = key === 'corridor' ? 8 : isHall ? 3.4 : 4.2;
+    const maxCount = key === 'corridor' ? 3 : isHall ? 8 : 5;
     let count = 0;
     const chosen = [];
     for (const c of list) {

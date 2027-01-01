@@ -1,7 +1,7 @@
 # Roadmap — ampliación del juego
 
 > Guardado el 2026-01-01 a partir de la propuesta acordada en conversación, sobre el estado del repo en el commit `1d8e1ec` (*Add dungeon dressing and interactive altars*).
-> **Fase 1 completada** (sin mini-jefes propios, aplazados a Fase 2). El resto de fases sigue pendiente.
+> **Fase 1 completada** y **variedad de salas de la Fase 2 completada** (sin mini-jefes propios, enemigos nuevos ni peligros todavía). El resto de fases sigue pendiente.
 
 ## Estado actual relevante
 
@@ -13,10 +13,11 @@
   - V · The Frozen Reliquary — 68×68, 16 salas
   - VI · The Throne of Bones — 72×72, 18 salas, `boss: true` (solo aquí hay jefe/victoria)
 - Cada planta define en su configuración: tamaño, salas, `mult`, cofres, altares, bucles, cantidad/composición de enemigos, multiplicadores de XP/daño/velocidad/monedas, escala de objetos, decorado y jefe (`bossHpMult`, `bossDmgMult`, `bossXpMult`).
+- Arquetipos de sala por planta (`roomMix`): salones con columnas (`hall`), cámaras del tesoro (`treasure`, con `treasureChests` cofres y montones de oro), salas de emboscada (`ambush`, enemigos ocultos que surgen al entrar) y cámaras de altar (`altar`, con al menos un altar). Las salas de inicio, escaleras y jefe quedan fuera del reparto.
 - UI y banners usan `FLOOR_COUNT` (`FLOORS.length`), sin `/3` fijo.
 - La victoria solo ocurre en la última planta; un jefe en planta no final (mini-jefe futuro) desbloquea las escaleras en vez de dar la victoria.
 - Caché del mapa: ~45 MB para 72×72 (medido en emulación móvil). Mantenerse en **72×72 máximo** o trocear el caché si se quiere ir más allá.
-- Pruebas: `python3 tools/tests/stress.py` (15 checks, 15 semillas × 6 plantas), `smoke.py` (63 checks, recorrido de 6 plantas), `mobile.py` (23 checks, incluye carga/memoria de la planta final). Sin Node/npm; Python 3 + Chrome/Chromium CDP.
+- Pruebas: `python3 tools/tests/stress.py` (16 checks, 15 semillas × 6 plantas), `smoke.py` (63 checks, recorrido de 6 plantas), `mobile.py` (23 checks, incluye carga/memoria de la planta final). Sin Node/npm; Python 3 + Chrome/Chromium CDP.
 
 ---
 
@@ -48,11 +49,11 @@
 ## Fase 2 — Variedad de salas, enemigos y peligros
 
 ### Variedad de salas
-- [ ] Salones grandes con columnas.
-- [ ] Cámaras del tesoro.
-- [ ] Salas de emboscada.
-- [ ] Cámaras de altar.
-- [ ] (Lo que más ayuda a que un mapa grande no parezca “más de lo mismo”.)
+- [x] Salones grandes con columnas.
+- [x] Cámaras del tesoro.
+- [x] Salas de emboscada.
+- [x] Cámaras de altar.
+- [x] (Lo que más ayuda a que un mapa grande no parezca “más de lo mismo”.)
 
 ### Enemigos y jefes
 - [ ] 4–6 enemigos nuevos repartidos por biomas (no todos en todas las plantas).

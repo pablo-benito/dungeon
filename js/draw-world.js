@@ -98,6 +98,8 @@ export function drawPropSprite(ctx, gx, gy, prop, time) {
     drawStatue(ctx, prop);
   } else if (prop.type === 'altar') {
     drawAltar(ctx, prop, time);
+  } else if (prop.type === 'goldpile') {
+    drawGoldPile(ctx, prop, time);
   }
   ctx.restore();
 }
@@ -529,6 +531,56 @@ function drawAltar(ctx, prop, time) {
       ctx.quadraticCurveTo(sx + 4 + Math.sin(time * 1.5 + k) * 2, sy - 7, sx - 1, sy - 13);
       ctx.stroke();
     }
+  }
+}
+
+function drawGoldPile(ctx, prop, time) {
+  const v = prop.variant | 0;
+  shadow(ctx, 13, 6.2, 0.34, 1, 2);
+  const coinCols = ['#ffd76a', '#efb84a', '#c98e2e', '#fff0b0'];
+  // Small heap of gold.
+  ctx.fillStyle = '#b9822a'; ctx.strokeStyle = 'rgba(60,35,8,0.8)'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.ellipse(0, -5, v === 2 ? 10 : 12, 5.4, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8ad3f';
+  ctx.beginPath(); ctx.ellipse(-2, -6.5, 8, 3.8, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,244,190,0.45)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(-3, -7.6, 5, 2.1, 0.12, Math.PI, TAU); ctx.stroke();
+  // Scattered coins around the heap.
+  const offsets = [[-10, 1], [-6, 3], [1, 3], [7, 2], [11, 0], [-3, -1], [4, -2], [8, -3]];
+  for (let k = 0; k < offsets.length; k++) {
+    const [ox, oy] = offsets[k];
+    ctx.fillStyle = coinCols[k % coinCols.length];
+    ctx.beginPath(); ctx.ellipse(ox, oy, 3, 1.5, k % 2 ? 0.2 : -0.16, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,35,8,0.65)'; ctx.lineWidth = 0.8; ctx.stroke();
+  }
+  if (v === 1) {
+    // A couple of gems among the coins.
+    const gems = [[-6, -4, '#d64b5c'], [5, -5, '#4f9dd6'], [0, -9, '#8fd16b']];
+    for (const [gx, gy, col] of gems) {
+      ctx.fillStyle = col; ctx.strokeStyle = 'rgba(20,12,8,0.7)'; ctx.lineWidth = 0.8;
+      diamondPath(ctx, gx, gy, 2.6, 2.1); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.arc(gx - 0.8, gy - 0.7, 0.7, 0, TAU); ctx.fill();
+    }
+  } else if (v === 2) {
+    // Small golden idol / chalice on top.
+    ctx.fillStyle = '#f2c95d'; ctx.strokeStyle = 'rgba(60,35,8,0.8)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-4, -9); ctx.lineTo(4, -9); ctx.lineTo(2.2, -14); ctx.lineTo(-2.2, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -15, 4.8, 2.4, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    dot(ctx, 0, -15, 1.2, '#fff1b0');
+  }
+  // Animated glint.
+  const glint = 0.5 + 0.5 * Math.sin(time * 3.2 + prop.phase);
+  if (glint > 0.7) {
+    const a = (glint - 0.7) * 2.6;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(255,244,180,${a})`; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-2, -11); ctx.lineTo(-2, -7);
+    ctx.moveTo(-4, -9); ctx.lineTo(0, -9);
+    ctx.stroke();
+    ctx.restore();
   }
 }
 

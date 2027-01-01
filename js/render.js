@@ -9,6 +9,7 @@ import { glow, dot } from './draw-common.js';
 
 const KX = HW * Math.SQRT2, KY = HH * Math.SQRT2;
 const ROOM_MINI = ['#5a6680', '#82725f', '#4f7c70', '#75598c'];
+const ROOM_KIND_MINI = { hall: '#6f7f95', treasure: '#9c7a33', ambush: '#7d3b40', altar: '#7a5296' };
 
 // True when a world position is inside the current line-of-sight field.
 function litAt(d, x, y) {
@@ -368,8 +369,10 @@ export class Renderer {
       if (!d.explored[i] || d.tiles[i] !== T_FLOOR) continue;
       const rid = d.roomId[i];
       let col;
-      if (rid >= 0) col = ROOM_MINI[d.rooms[rid].style] || ROOM_MINI[0];
-      else col = '#2e3546';
+      if (rid >= 0) {
+        const room = d.rooms[rid];
+        col = ROOM_KIND_MINI[room.kind] || ROOM_MINI[room.style] || ROOM_MINI[0];
+      } else col = '#2e3546';
       ctx.globalAlpha = (rid < 0 && !d.lit[i]) ? 0.5 : 0.92;
       ctx.fillStyle = col;
       ctx.fillRect(offX + tx * sc - 0.25, offY + ty * sc - 0.25, sc + 0.7, sc + 0.7);

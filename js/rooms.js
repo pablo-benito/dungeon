@@ -1,55 +1,57 @@
 // Rooms: prompts and interaction (chests and stairs), floor descent, boss and transitions.
 import { TAU } from './utils.js';
-import { FLOORS, FLOOR_COUNT, markRoomDiscovered } from './dungeon.js';
-import { createPickup } from './entities.js';
+import { FLOORS, FLOOR_COUNT, markRoomDiscovered, isFloor } from './dungeon.js';
+import { createPickup, createEnemy } from './entities.js';
 import { alertRoom } from './ai.js';
 
 // Installed on Game.prototype from game.js (see the end of that file).
 export const roomMethods = {
-  updatePrompt() {
+  // Single source of truth for the highlighted interaction; both the prompt and
+  // E / the Use button resolve the same nearest target (so a chest next to the
+  // stairs never steals the interaction the prompt is advertising).
+  getInteraction() {
     const hero = this.hero, d = this.dungeon;
+    if (this.state !== 'playing' || !hero || hero.dead || !d) return null;
+    let bestD = 1.45, best = null;
+    for (const c of d.chests) {
+      if (c.opened) continue;
+      const dd = Math.hypot(c.x - hero.x, c.y - hero.y);
+      if (dd < bestD) { bestD = dd; best = { kind: 'chest', c }; }
+    }
+    for (const p of d.props) {
+      if (p.type !== 'altar' || p.used) continue;
+      const dd = Math.hypot(p.x - hero.x, p.y - hero.y);
+      if (dd < 1.5 && dd < bestD) { bestD = dd; best = { kind: 'altar', p }; }
+    }
+    const st = d.stairs;
+    if (st && st.kind === 'stairs') {
+      const dd = Math.hypot(st.x - hero.x, st.y - hero.y);
+      if (dd < 1.8 && (st.active || dd < 1.25 || bestD > 1.05)) best = { kind: 'stairs', st };
+    }
+    return best;
+  },
+
+  updatePrompt() {
+    const best = this.getInteraction();
     let text = '';
-    if (this.state === 'playing' && hero && !hero.dead && d) {
-      let bestD = 1.45, best = null;
-      for (const c of d.chests) {
-        if (c.opened) continue;
-        const dd = Math.hypot(c.x - hero.x, c.y - hero.y);
-        if (dd < bestD) { bestD = dd; best = { kind: 'chest', c }; }
-      }
-      for (const p of d.props) {
-        if (p.type !== 'altar' || p.used) continue;
-        const dd = Math.hypot(p.x - hero.x, p.y - hero.y);
-        if (dd < 1.5 && dd < bestD) { bestD = dd; best = { kind: 'altar', p }; }
-      }
-      const st = d.stairs;
-      if (st && st.kind === 'stairs') {
-        const dd = Math.hypot(st.x - hero.x, st.y - hero.y);
-        if (dd < 1.8 && (st.active || dd < 1.25 || bestD > 1.05)) best = { kind: 'stairs', st };
-      }
-      if (best) {
-        if (best.kind === 'chest') text = 'Open chest';
-        else if (best.kind === 'altar') text = 'Use altar';
-        else if (best.st.active) {
-          const next = FLOORS[this.floorIdx + 1];
-          text = next ? `Descend to Floor ${next.roman} — ${next.name}` : 'Descend';
-        } else text = 'Sealed stairs: clear the room';
-      }
+    if (best) {
+      if (best.kind === 'chest') text = 'Open chest';
+      else if (best.kind === 'altar') text = 'Use altar';
+      else if (best.st.active) {
+        const next = FLOORS[this.floorIdx + 1];
+        text = next ? `Descend to Floor ${next.roman} — ${next.name}` : 'Descend';
+      } else text = 'Sealed stairs: clear the room';
     }
     this.ui.setPrompt(text);
   },
 
   tryInteract() {
-    if (this.state !== 'playing') return;
-    const hero = this.hero, d = this.dungeon;
-    for (const c of d.chests) {
-      if (!c.opened && Math.hypot(c.x - hero.x, c.y - hero.y) < 1.45) { this.openChest(c); return; }
-    }
-    for (const p of d.props) {
-      if (p.type === 'altar' && !p.used && Math.hypot(p.x - hero.x, p.y - hero.y) < 1.5) { this.useAltar(p); return; }
-    }
-    const st = d.stairs;
-    if (st && st.kind === 'stairs' && Math.hypot(st.x - hero.x, st.y - hero.y) < 1.8) {
-      if (st.active) this.beginDescend();
+    const best = this.getInteraction();
+    if (!best) return;
+    if (best.kind === 'chest') this.openChest(best.c);
+    else if (best.kind === 'altar') this.useAltar(best.p);
+    else if (best.kind === 'stairs') {
+      if (best.st.active) this.beginDescend();
       else {
         if (this.time - this.lastDeniedSfx > 0.4) { this.lastDeniedSfx = this.time; this.audio.play('sealed'); }
         this.ui.toast('The stairs are still <b>sealed</b>: finish off the enemies in this room.', 'warn', 2600);
@@ -143,6 +145,58 @@ export const roomMethods = {
     }
   },
 
+  triggerAmbush(room) {
+    if (!room || room.kind !== 'ambush' || !room.ambush || room.ambush.triggered) return 0;
+    room.ambush.triggered = true;
+    const d = this.dungeon, hero = this.hero;
+    const types = room.ambush.types || [];
+    const collect = (minHeroDist, minSep) => {
+      const cands = [];
+      for (let y = room.y + 0.75; y <= room.y + room.h - 0.75; y += 0.6) {
+        for (let x = room.x + 0.75; x <= room.x + room.w - 0.75; x += 0.6) {
+          const tx = Math.floor(x), ty = Math.floor(y);
+          if (!isFloor(d, tx, ty) || d.roomId[ty * d.width + tx] !== room.id) continue;
+          if (this.blocked(x, y, 0.36)) continue;
+          if (Math.hypot(x - hero.x, y - hero.y) < minHeroDist) continue;
+          cands.push({ x, y, dh: Math.hypot(x - hero.x, y - hero.y) });
+        }
+      }
+      cands.sort((a, b) => b.dh - a.dh);
+      const out = [];
+      for (const c of cands) {
+        if (out.length >= types.length) break;
+        if (out.some(p => Math.hypot(p.x - c.x, p.y - c.y) < minSep)) continue;
+        out.push(c);
+      }
+      return out;
+    };
+    let spots = collect(1.6, 1.1);
+    if (spots.length < types.length) spots = collect(0.9, 0.7);
+    if (!spots.length) spots = [{ x: room.cx, y: room.cy }];
+    for (let i = 0; i < types.length; i++) {
+      const pt = spots[i % spots.length];
+      const e = createEnemy(
+        { type: types[i], x: pt.x, y: pt.y, homeX: pt.x, homeY: pt.y, roomId: room.id },
+        this.floorIdx, this.floorCfg, this.nextEnemyId++, this.rng,
+      );
+      e.alerted = true; e.state = 'alert'; e.stateTimer = 0.34 + i * 0.08; e.moving = false;
+      this.enemies.push(e);
+      this.spawnParticle({ shape: 'ring', x: pt.x, y: pt.y, z: 1, life: 0.4, max: 0.4, size: 0.25, grow: 0.55, color: 'rgba(255,120,95,0.85)', alpha: 0.8 });
+      for (let k = 0; k < 5; k++) {
+        const a = Math.random() * TAU, sp = 0.4 + Math.random() * 0.8;
+        this.spawnParticle({
+          x: pt.x + Math.cos(a) * 0.12, y: pt.y + Math.sin(a) * 0.12, z: 4 + Math.random() * 8,
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 0.6 + Math.random() * 0.8, gravity: 3,
+          life: 0.35 + Math.random() * 0.25, size: 2, color: '#c9b8a6', alpha: 0.65,
+        });
+      }
+    }
+    this.audio.play('alert');
+    this.shake(7);
+    this.ui.toast('Ambush! <b>Hidden enemies</b> lunge from the shadows!', 'warn', 2600);
+    return types.length;
+  },
+
   onRoomDiscovered(rid) {
     const d = this.dungeon, room = d.rooms[rid];
     const first = markRoomDiscovered(d, rid);
@@ -153,6 +207,14 @@ export const roomMethods = {
     if (hasBoss) return; // onBossAlert handles the announcement
     if (d.stairs && d.stairs.roomId === rid) {
       this.ui.toast('An icy draft sweeps the room... the <b>stairs</b> are near.', 'info', 3000);
+    } else if (room && room.kind === 'ambush') {
+      this.triggerAmbush(room);
+    } else if (room && room.kind === 'treasure') {
+      this.ui.toast('A guarded <b>treasure vault</b>!', 'loot', 2400);
+    } else if (room && room.kind === 'altar') {
+      this.ui.toast('A quiet <b>altar chamber</b>.', 'info', 2000);
+    } else if (room && room.kind === 'hall') {
+      this.ui.toast('You enter a <b>grand hall</b>.', 'info', 1900);
     } else if (room && !room.isSpawn) {
       this.ui.toast('The dwellers of this room <b>awaken</b>.', 'warn', 1900);
     }
